@@ -1,0 +1,11 @@
+<html>
+    <head></head>
+    <body>
+        <h1>WORK</h1>
+        <form action="/upload" method="POST" enctype="multipart/form-data">
+            <label for="file-input">Выберите файл:</label>
+            <input id="file-input" name="document" type="file">
+            <button type="submit">Загрузить</button>
+        </form>
+    </body>
+</html>
