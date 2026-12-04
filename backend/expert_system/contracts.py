@@ -1,100 +1,30 @@
-"""Pydantic-контракты из process.schema.json и to_be.schema.json.
+"""Сценарий To-Be — слой, который нужен только экспертной системе.
 
-Единственный источник моделей входа/выхода: экспертная система и API
-проверяют данные этими моделями. error_rate необязателен (None = не задан).
+Общие модели (этап, процесс, enum'ы, условия сравнения) живут в backend/models.py
+и здесь только реэкспортируются под именами, которые ждёт экспертная система.
 """
 
 from __future__ import annotations
 
-from enum import Enum
-
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..models import (
+    ActionType,
+    AutomationPolicy,
+    ComparisonContext,
+    Process,
+    Step,
+    StepOverride,
+    Technology,
+)
 
-class ActionType(str, Enum):
-    """Тип действия этапа — enum из process.schema.json."""
-
-    DATA_ENTRY = "data_entry"
-    DOCUMENT_ANALYSIS = "document_analysis"
-    RULE_CHECK = "rule_check"
-    DATA_LOOKUP = "data_lookup"
-    EXPERT_JUDGMENT = "expert_judgment"
-    APPROVAL = "approval"
-    NOTIFICATION = "notification"
-    REPORTING = "reporting"
-    OTHER = "other"
-
-
-class AutomationPolicy(str, Enum):
-    """Политика автоматизации: manual_only запрещает автоматизацию."""
-
-    ALLOW = "allow"
-    HUMAN_REVIEW = "human_review"
-    MANUAL_ONLY = "manual_only"
+#Пока заменил через алиас, но надо будет заменить StepIn и ProcessIn на просто Step и Process в других файлах где он используется
+StepIn = Step
+ProcessIn = Process
 
 
-class Technology(str, Enum):
-    """Технологии из to_be.schema.json; manual и none — валидные ответы."""
-
-    MANUAL = "manual"
-    RULES_API = "rules_api"
-    RPA = "rpa"
-    CLASSIC_ML = "classic_ml"
-    OCR_LLM_HUMAN_REVIEW = "ocr_llm_human_review"
-    LLM_ASSISTANT = "llm_assistant"
-    TEMPLATE_AUTOMATION = "template_automation"
-    NONE = "none"
-
-
-class StepIn(BaseModel):
-    """Этап процесса As-Is (process.schema.json)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    step_id: str = Field(min_length=1)
-    name: str = Field(min_length=1)
-    role: str = Field(min_length=1)
-    action_type: ActionType
-    processing_min: float = Field(ge=0)
-    waiting_min: float = Field(ge=0)
-    error_rate: float | None = Field(default=None, ge=0, le=1)
-    automation_policy: AutomationPolicy
-    next_steps: list[str] = Field(default_factory=list)
-    description: str | None = None
-
-
-class ProcessIn(BaseModel):
-    """Процесс As-Is (process.schema.json)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    process_id: str = Field(min_length=1)
-    name: str = Field(min_length=1)
-    description: str | None = None
-    monthly_volume: int = Field(ge=1)
-    hourly_cost_rub: float = Field(ge=0)
-    steps: list[StepIn] = Field(min_length=1, max_length=30)
-
-
-class StepOverride(BaseModel):
-    """Правка одного этапа в сценарии To-Be (to_be.schema.json)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    step_id: str = Field(min_length=1)
-    technology: Technology
-    rationale: str = Field(min_length=1)
-    processing_min: float | None = Field(default=None, ge=0)
-    processing_factor: float | None = Field(default=None, ge=0)
-    waiting_min: float | None = Field(default=None, ge=0)
-    waiting_factor: float | None = Field(default=None, ge=0)
-    processing_assumption: str | None = Field(default=None, min_length=1)
-    waiting_assumption: str | None = Field(default=None, min_length=1)
-    human_control: str | None = Field(default=None, min_length=1)
-
-
-class ComparisonContext(BaseModel):
-    """Условия сравнения сценариев (объём и ставка)."""
+class ComparisonContextPatch(BaseModel):
+    """Условия сравнения внутри сценария: каждое поле необязательно."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -111,5 +41,5 @@ class ScenarioIn(BaseModel):
     process_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     note: str | None = None
-    comparison_context: ComparisonContext | None = None
+    comparison_context: ComparisonContextPatch | None = None
     step_overrides: list[StepOverride] = Field(default_factory=list)
