@@ -1,8 +1,3 @@
-"""Выявление проблем по признакам этапа и их значимость в баллах.
-
-Пороги и веса — в thresholds.py. Ошибки (error_rate) — только диагностика.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -30,16 +25,12 @@ SIGNAL_SHARE = "share_bottleneck"
 SIGNAL_QUALITY = "quality_errors"
 SIGNAL_SIMPLE_POTENTIAL = "simplification_potential"
 
-
 class SignalKind(str, Enum):
-    """Виды сигналов проблемы; значения соответствуют контракту to_be."""
-
     WAITING = SIGNAL_WAITING
     ACTIVE = SIGNAL_ACTIVE
     SHARE = SIGNAL_SHARE
     QUALITY = SIGNAL_QUALITY
     SIMPLE_POTENTIAL = SIGNAL_SIMPLE_POTENTIAL
-
 
 _WEIGHTS = {
     SIGNAL_WAITING: WEIGHT_WAITING_BOTTLENECK,
@@ -59,19 +50,13 @@ _TITLES = {
 
 _SIGNIFICANCE = {"high": "высокая", "medium": "средняя", "low": "низкая"}
 
-
 @dataclass(frozen=True)
 class EvidenceItem:
-    """Отдельный факт-основание проблемы (без формулировок)."""
-
     code: str
     text: str
 
-
 @dataclass(frozen=True)
 class Problem:
-    """Одна выявленная проблема с доказательствами и значимостью."""
-
     step_id: str
     title: str
     problem: str
@@ -89,11 +74,8 @@ class Problem:
     def significance_label(self) -> str:
         return _SIGNIFICANCE.get(self.significance(), self.significance())
 
-
 @dataclass(frozen=True)
 class ProblemReport:
-    """Итог детектора: отсортированные по значимости проблемы."""
-
     problems: list[Problem] = field(default_factory=list)
 
     def total_score(self) -> float:
@@ -105,18 +87,14 @@ class ProblemReport:
     def has_problems(self) -> bool:
         return bool(self.problems)
 
-
 def _signals_for_step(step: StepMetrics) -> list[SignalKind]:
     signals: list[SignalKind] = []
     if step.is_waiting_bottleneck:
         signals.append(SignalKind.WAITING)
-    # Автоматика («Сервис») — не ручная трудоёмкость.
     if step.is_active_bottleneck and not step.is_service:
         signals.append(SignalKind.ACTIVE)
     if step.is_high_error:
         signals.append(SignalKind.QUALITY)
-    # Нет явного сигнала, но этап занимает значимую долю цикла — потенциал
-    # упрощения, пригодный для организационного вмешательства.
     if (
         not signals
         and not step.is_service
@@ -125,7 +103,6 @@ def _signals_for_step(step: StepMetrics) -> list[SignalKind]:
     ):
         signals.append(SignalKind.SIMPLE_POTENTIAL)
     return signals
-
 
 def _describe(step: StepMetrics, signals: list[SignalKind]) -> str:
     parts: list[str] = []
@@ -155,7 +132,6 @@ def _describe(step: StepMetrics, signals: list[SignalKind]) -> str:
     text = "; ".join(parts)
     return text[0].upper() + text[1:]
 
-
 def _evidence(step: StepMetrics) -> list[EvidenceItem]:
     error = "не задан" if step.error_rate is None else f"{step.error_rate:g}"
     parts = [
@@ -180,9 +156,7 @@ def _evidence(step: StepMetrics) -> list[EvidenceItem]:
     ]
     return [EvidenceItem(code=code, text=text) for code, text in parts]
 
-
 def detect(process: ProcessFeatures) -> ProblemReport:
-    """Найти проблемы по этапам и отсортировать их по значимости."""
     dominant_waiting = None
     waiting_steps = [s for s in process.steps if s.is_waiting_bottleneck]
     if waiting_steps:
@@ -194,7 +168,6 @@ def detect(process: ProcessFeatures) -> ProblemReport:
         if not signals:
             continue
         score = sum(_WEIGHTS[s] for s in signals)
-        # Самый долгий ожидающий этап весит больше: это главный источник цикла.
         if (
             dominant_waiting is not None
             and dominant_waiting.step_id == step.step_id

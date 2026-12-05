@@ -1,8 +1,3 @@
-"""Отчёт As-Is: KPI, проблемы, значимость. Слой «что не так».
-
-Итоговый вердикт строится в analyzer.py, так как зависит от рекомендаций.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -29,11 +24,8 @@ ANALYSIS_LIMITATIONS = (
     "автоматизацией.",
 )
 
-
 @dataclass(frozen=True)
 class AnalysisReport:
-    """Отчёт анализа As-Is (слой «что не так»)."""
-
     process: ProcessFeatures
     problem_report: ProblemReport
     verdict_kind: str
@@ -55,10 +47,8 @@ class AnalysisReport:
     def problems_by_step(self) -> dict[str, Problem]:
         return self.problem_report.by_step()
 
-
 def _evidence_dict(items: list[EvidenceItem]) -> list[dict[str, str]]:
     return [{"code": item.code, "text": item.text} for item in items]
-
 
 def build_report(process: ProcessFeatures) -> AnalysisReport:
     problem_report = detect(process)
@@ -76,9 +66,7 @@ def build_report(process: ProcessFeatures) -> AnalysisReport:
         caveat=caveat,
     )
 
-
 def analyze_process(process: dict[str, Any]) -> dict[str, Any]:
-    """Анализ As-Is без рекомендаций: {report: ..., ...} в JSON-форме."""
     features = extract(process)
     report = build_report(features)
     return {
@@ -114,9 +102,7 @@ def analyze_process(process: dict[str, Any]) -> dict[str, Any]:
         "thresholds": report.thresholds,
     }
 
-
 def _problem_title(problem: Problem) -> str:
-    """Короткий заголовок по главному сигналу проблемы."""
     if "waiting_bottleneck" in problem.signals:
         return "Длительное ожидание"
     if "active_bottleneck" in problem.signals or "simplification_potential" in problem.signals:
@@ -125,7 +111,6 @@ def _problem_title(problem: Problem) -> str:
         return "Частые ошибки"
     return "Проблемный этап"
 
-
 def _not_changed(step_id: str, name: str, potential_rub: float) -> dict[str, Any]:
     return {
         "step_id": step_id,
@@ -133,7 +118,6 @@ def _not_changed(step_id: str, name: str, potential_rub: float) -> dict[str, Any
         "reason": "Не выявлено проблемных сигналов по раскрытым порогам.",
         "potential_rub": round(potential_rub, 2),
     }
-
 
 def _kpi_dict(process: ProcessFeatures) -> dict[str, float]:
     return {

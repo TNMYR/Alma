@@ -1,10 +1,3 @@
-﻿"""Рекомендации: problem, evidence, technology, arguments, risks_and_limits.
-
-error_rate — только диагностика; manual_only -> manual; human_review ->
-поддержка с human_control (сокращение 40% при лимите 50%); ожидание —
-только организационная гипотеза; эффект — валовый.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -109,11 +102,8 @@ _TECH_RISKS: dict[str, str] = {
     ),
 }
 
-
 @dataclass(frozen=True)
 class Recommendation:
-    """Рекомендация по этапу: 5 обязательных полей + расчёт эффекта."""
-
     step_id: str
     step_name: str
     problem: str
@@ -131,11 +121,8 @@ class Recommendation:
     priority: float
     discouraged: bool
 
-
 @dataclass(frozen=True)
 class RecommendationSet:
-    """Набор рекомендаций и агрегированный эффект."""
-
     process_id: str
     recommendations: list[Recommendation]
     active_saved_min: float
@@ -151,7 +138,6 @@ class RecommendationSet:
     def total_active_after(self) -> float:
         return sum(r.active_after_min for r in self.recommendations)
 
-
 _SIGNAL_LABELS: dict[str, str] = {
     SignalKind.WAITING.value: "высокое ожидание",
     SignalKind.ACTIVE.value: "высокая ручная трудоёмкость",
@@ -160,14 +146,10 @@ _SIGNAL_LABELS: dict[str, str] = {
     SignalKind.QUALITY.value: "качество/ошибки",
 }
 
-
 def _monthly_saving(step: StepMetrics, saved_min: float) -> float:
-    """Валовая экономия труда по этапу, ₽/мес."""
     return saved_min / 60.0 * step.hourly_cost_rub * step.monthly_volume
 
-
 def _active_after(step: StepMetrics, tech: StepTechnology) -> float:
-    """Расчётное активное время после внедрения (гипотеза, не KPI)."""
     if tech.human_review_required:
         reduction = min(HUMAN_REVIEW_REDUCTION, HUMAN_REVIEW_MAX_REDUCTION)
         return round(step.processing_min * (1.0 - reduction), 4)
@@ -177,9 +159,7 @@ def _active_after(step: StepMetrics, tech: StepTechnology) -> float:
         return step.processing_min
     return round(step.processing_min * ALLOW_RESIDUAL_SHARE, 4)
 
-
 _SIGNIFICANCE_LABELS = {"high": "высокая", "medium": "средняя", "low": "низкая"}
-
 
 def _arguments(p: PrioritizedProblem, tech: StepTechnology) -> str:
     step = p.step
@@ -219,7 +199,6 @@ def _arguments(p: PrioritizedProblem, tech: StepTechnology) -> str:
         )
     return " ".join(parts)
 
-
 def _risks_for_step(
     step: StepMetrics, tech: StepTechnology, discouraged: bool = False
 ) -> str:
@@ -244,7 +223,6 @@ def _risks_for_step(
     )
     return " ".join(x for x in parts if x)
 
-
 def _risks(p: PrioritizedProblem, tech: StepTechnology) -> str:
     step = p.step
     text = _risks_for_step(step, tech, discouraged=p.discouraged)
@@ -262,7 +240,6 @@ def _risks(p: PrioritizedProblem, tech: StepTechnology) -> str:
         )
     return text
 
-
 def _organizational_note(p: PrioritizedProblem) -> str:
     step = p.step
     return (
@@ -273,10 +250,8 @@ def _organizational_note(p: PrioritizedProblem) -> str:
         "входит."
     )
 
-
 def _implemented_tech_by_action(action_type: str, policy: str) -> str:
     return flatten_technology(action_type, policy)
-
 
 def _tech_arguments(step: StepMetrics) -> str:
     if step.automation_policy == "manual_only":
@@ -307,7 +282,6 @@ def _tech_arguments(step: StepMetrics) -> str:
         "не окупается — выигрыш меньше порогов MIN_MONTHLY_SAVING_RUB и "
         "MIN_CASE_SAVING_MIN."
     )
-
 
 def _quality_recommendation(p: PrioritizedProblem) -> Recommendation:
     step = p.step
@@ -341,7 +315,6 @@ def _quality_recommendation(p: PrioritizedProblem) -> Recommendation:
         discouraged=False,
     )
 
-
 def _no_change_recommendation(step: StepMetrics) -> Recommendation:
     er = step.error_rate if step.error_rate is not None else "—"
     return Recommendation(
@@ -373,16 +346,13 @@ def _no_change_recommendation(step: StepMetrics) -> Recommendation:
         discouraged=True,
     )
 
-
 def build_recommendations(
     process: ProcessFeatures, prioritized: list[PrioritizedProblem]
 ) -> RecommendationSet:
-    """Рекомендации по каждому проблемному этапу + «без изменений» для остальных."""
     problem_steps = {p.problem.step_id for p in prioritized}
     result: list[Recommendation] = []
 
     for item in prioritized:
-        # Чисто качественную проблему экономикой не считаем: только контроль.
         if not any(
             s in (SignalKind.WAITING, SignalKind.ACTIVE, SignalKind.SHARE)
             for s in item.problem.signals
@@ -462,9 +432,7 @@ def build_recommendations(
         has_actual_changes=has_actual_changes,
     )
 
-
 def to_dict(result: RecommendationSet) -> dict:
-    """JSON-форма набора рекомендаций."""
     return {
         "process_id": result.process_id,
         "has_actual_changes": result.has_actual_changes,
@@ -495,6 +463,5 @@ def to_dict(result: RecommendationSet) -> dict:
             for r in result.recommendations
         ],
     }
-
 
 recommendations_to_dict = to_dict

@@ -1,9 +1,3 @@
-"""Базовые пороги экспертной системы — единый источник констант.
-
-Числа подобраны под P001–P003: P001/P002 должны дать улучшения, P003 —
-«проблем нет». Любое изменение здесь влияет на все решения.
-"""
-
 WAITING_BOTTLENECK_MIN = 30.0
 ACTIVE_BOTTLENECK_MIN = 15.0
 SHARE_BOTTLENECK_THRESHOLD = 0.15
@@ -33,9 +27,7 @@ HUMAN_REVIEW_MAX_REDUCTION = 0.5
 ALLOW_RESIDUAL_SHARE = 0.2
 HUMAN_REVIEW_REDUCTION = 0.4
 
-
 def all_thresholds() -> dict[str, float]:
-    """Все пороги и веса — для раскрытия методики в отчёте."""
     out = {
         "waiting_bottleneck_min": WAITING_BOTTLENECK_MIN,
         "active_bottleneck_min": ACTIVE_BOTTLENECK_MIN,
