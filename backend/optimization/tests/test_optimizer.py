@@ -3,6 +3,8 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
+from backend.expert_system.contracts import ScenarioIn
+from backend.models import Process, StepOverride
 from backend.optimization.comparison import compare_scenarios
 from backend.optimization.effect_estimator import estimate_effect
 from backend.optimization.optimizer import optimize_scenario
@@ -51,6 +53,19 @@ class OptimizationTests(unittest.TestCase):
         self.assertEqual(options, original_options)
         result["step_overrides"][0]["processing_min"] = 0
         self.assertEqual(options, original_options)
+
+    def test_optimizer_accepts_shared_process_and_override_models(self):
+        process = Process.model_validate(self.as_is)
+        candidates = [
+            StepOverride.model_validate(item) for item in self.scenario["step_overrides"]
+        ]
+        scenario = ScenarioIn.model_validate(
+            optimize_scenario(process, iter(candidates), scenario_id="typed")
+        )
+        result = compare_scenarios(process, scenario)
+        self.assertEqual(result["to_be"]["cycle_minutes"], 248)
+        self.assertAlmostEqual(result["delta"]["gross_labor_saving_rub_per_month"], 520_000)
+        self.assertEqual(process.steps[0].processing_min, 8)
 
     def test_first_candidate_wins_exact_tie(self):
         first = candidate("s1", 5, 8)
