@@ -3,8 +3,11 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
+from backend.expert_system.contracts import ScenarioIn
+from backend.models import ComparisonResult, EffectResult, Process
 from backend.optimization.calculator import calculate_metrics
 from backend.optimization.comparison import compare_scenarios
+from backend.optimization.effect_estimator import estimate_effect
 from backend.optimization.scenario_manager import apply_scenario
 
 
@@ -88,6 +91,41 @@ class CalculationTests(unittest.TestCase):
         self.assertEqual(compare_scenarios(self.as_is, self.scenario), baseline)
         self.assertEqual(self.as_is["monthly_volume"], 1000)
         self.assertEqual(self.as_is["hourly_cost_rub"], 1200)
+
+    def test_shared_models_keep_the_json_comparison_contract(self):
+        process = Process.model_validate(self.as_is)
+        scenario = ScenarioIn.model_validate({
+            **single_override(
+                step_id="s2",
+                technology="ocr_llm_human_review",
+                processing_factor=0.5,
+                processing_assumption="Pre-fill document fields",
+                waiting_min=0,
+                waiting_assumption="Reserve a review slot",
+                human_control="Specialist confirms extracted fields",
+            ),
+            "comparison_context": {"hourly_cost_rub": 0},
+        })
+        result = estimate_effect(process, scenario)
+        self.assertEqual(
+            result,
+            estimate_effect(self.as_is, scenario.model_dump(mode="json", exclude_none=True)),
+        )
+        self.assertEqual(calculate_metrics(process), calculate_metrics(self.as_is))
+        report = EffectResult.model_validate(result)
+        self.assertEqual(report.comparison_context.monthly_volume, process.monthly_volume)
+        self.assertEqual(report.comparison_context.hourly_cost_rub, 0)
+        self.assertEqual(report.steps[1].to_be.active_minutes, 9)
+        self.assertEqual(report.steps[1].to_be.waiting_minutes, 0)
+        self.assertEqual(process.steps[1].processing_min, 18)
+        comparison = ComparisonResult.model_validate(compare_scenarios(process, scenario))
+        self.assertEqual(comparison.delta.gross_labor_saving_rub_per_month, 0)
+
+    def test_comparison_rejects_an_invalid_as_is_graph(self):
+        self.as_is["steps"][0]["next_steps"] = ["missing"]
+        process = Process.model_validate(self.as_is)
+        with self.assertRaisesRegex(ValueError, "unknown step_id"):
+            compare_scenarios(process, ScenarioIn.model_validate(self.scenario))
 
     def test_error_rate_does_not_increase_labor(self):
         baseline = calculate_metrics(self.as_is)

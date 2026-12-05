@@ -10,7 +10,13 @@ from .problem_detector import (
     SignalKind,
     detect,
 )
-from .thresholds import MIN_MONTHLY_SAVING_RUB, SCORE_HIGH, SCORE_MEDIUM
+from .thresholds import (
+    FAST_STEP_MIN,
+    MIN_MONTHLY_SAVING_RUB,
+    MINOR_SHARE_THRESHOLD,
+    SCORE_HIGH,
+    SCORE_MEDIUM,
+)
 
 @dataclass(frozen=True)
 class PrioritizedProblem:
@@ -54,7 +60,10 @@ class PriorityReport:
 def _share_boost(step: StepMetrics, max_share: float) -> float:
     if max_share <= 0:
         return 1.0
-    return 0.5 + 0.5 * (step.share_cycle / max_share)
+    return 0.5 + 0.5 * (step.share_active / max_share)
+
+def _is_cheap(step: StepMetrics) -> bool:
+    return step.is_fast or step.share_cycle <= MINOR_SHARE_THRESHOLD
 
 def prioritize(process: ProcessFeatures) -> PriorityReport:
     problem_report = detect(process)
@@ -77,16 +86,23 @@ def prioritize(process: ProcessFeatures) -> PriorityReport:
 
         discouraged = False
         reason = ""
-        if has_active and step.potential_rub < MIN_MONTHLY_SAVING_RUB:
+        if has_active and _is_cheap(step) and step.automation_policy != "manual_only":
             discouraged = True
             reason = (
                 f"экономический потенциал этапа ≈ {step.potential_rub:.0f} ₽/мес "
                 f"ниже порога {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — автоматизация не окупится"
             )
-        elif has_waiting and not has_active:
+        elif has_active and step.automation_policy == "manual_only":
             reason = (
-                "проблема в ожидании: решается только организационно "
-                "(очередь, параллельное согласование), автоматизация активной работы неприменима"
+                "политика manual_only: активная работа неизменна, автоматизация "
+                "исполнения не предлагается; эффект возможен только организационно"
+            )
+        elif has_waiting and not has_active and _is_cheap(step):
+            discouraged = True
+            reason = (
+                f"экономический потенциал этапа ≈ {step.potential_rub:.0f} ₽/мес "
+                f"ниже порога {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — автоматизация "
+                "не окупится; проблема сокращается только ожиданием"
             )
         elif not has_active and SignalKind.QUALITY in problem.signals:
             reason = "проблема связана только с качеством (ошибки), снижается контролем"
