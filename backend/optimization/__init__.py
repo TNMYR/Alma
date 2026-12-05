@@ -1,1 +1,1 @@
-Режим вывода команд на экран (ECHO) включен.
+"""Process metrics, scenarios and optimization."""
