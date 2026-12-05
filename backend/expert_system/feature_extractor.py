@@ -61,6 +61,7 @@ class ProcessFeatures:
     monthly_labor_cost_rub: float
 
     bottleneck_step_ids: list[str]
+    automation_potential_rub: float
     total_potential_rub: float
 
     is_balanced: bool
@@ -101,7 +102,7 @@ def extract(process: dict[str, Any]) -> ProcessFeatures:
 
         is_waiting_bottleneck = waiting >= WAITING_BOTTLENECK_MIN
         is_active_bottleneck = processing >= ACTIVE_BOTTLENECK_MIN or (
-            share_cycle >= SHARE_BOTTLENECK_THRESHOLD
+            share_active >= SHARE_BOTTLENECK_THRESHOLD
             and processing + waiting > FAST_STEP_MIN
         )
         is_high_error = error_value is not None and error_value > HIGH_ERROR_RATE
@@ -142,6 +143,9 @@ def extract(process: dict[str, Any]) -> ProcessFeatures:
         )
 
     bottleneck_step_ids = [s.step_id for s in steps if s.is_bottleneck]
+    automation_potential_rub = sum(
+        s.potential_rub for s in steps if s.automation_policy != "manual_only"
+    )
     total_potential_rub = sum(s.potential_rub for s in steps)
 
     balanced_reason = ""
@@ -169,6 +173,7 @@ def extract(process: dict[str, Any]) -> ProcessFeatures:
         monthly_labor_hours=monthly_labor_hours,
         monthly_labor_cost_rub=monthly_labor_cost_rub,
         bottleneck_step_ids=bottleneck_step_ids,
+        automation_potential_rub=automation_potential_rub,
         total_potential_rub=total_potential_rub,
         is_balanced=is_balanced,
         balanced_reason=balanced_reason,

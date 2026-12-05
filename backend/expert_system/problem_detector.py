@@ -89,7 +89,7 @@ class ProblemReport:
 
 def _signals_for_step(step: StepMetrics) -> list[SignalKind]:
     signals: list[SignalKind] = []
-    if step.is_waiting_bottleneck:
+    if step.is_waiting_bottleneck and not step.is_service:
         signals.append(SignalKind.WAITING)
     if step.is_active_bottleneck and not step.is_service:
         signals.append(SignalKind.ACTIVE)
