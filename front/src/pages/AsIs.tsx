@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { analyzeProcess } from "../api";
 import { ErrorBox, KpiGrid, Layout, Loading, Tape } from "../components";
 import type { AnalysisResult, ProcessModel } from "../types";
+import ProcessGraph from "../widgets/ProcessGraph";
 
 export default function AsIs({ process, onAnalyzed }: { process: ProcessModel; onAnalyzed: (a: AnalysisResult) => void }) {
   const nav = useNavigate();
@@ -38,7 +39,12 @@ export default function AsIs({ process, onAnalyzed }: { process: ProcessModel; o
         <>
           <KpiGrid kpi={data.kpis_as_is} />
           <div className="card">
-            <h2>Лента процесса</h2>
+            <h2>Схема процесса As-Is</h2>
+            <p className="muted">Этапы и связи между ними. Подсвечены этапы с найденными проблемами.</p>
+            <ProcessGraph steps={process.steps} flagged={flagged} />
+          </div>
+          <div className="card">
+            <h2>Время по этапам</h2>
             <Tape steps={process.steps} flagged={flagged} />
           </div>
           <div className={`card ${problems.length ? "warn" : "success"}`}>

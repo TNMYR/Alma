@@ -47,17 +47,16 @@ export interface Recommendation {
   step_id: string;
   technology: string;
   problem?: string | null;
-  signals: string[];              // признаки проблемы
-  arguments: string[];            // аргументы выбора технологии
-  risks: string[];                // риски
-  assumptions: string[];          // допущения
+  signals?: string[];             // признаки проблемы
+  arguments?: string[];           // аргументы выбора технологии
+  risks?: string[];               // риски
+  assumptions?: string[];         // допущения
+  risks_and_limits?: string | string[] | null; // ограничения
+  human_control?: string | null;  // роль или механизм контроля человеком
   active_before_min: number;
   active_after_min: number;
   waiting_after_assumption_min?: number | null;
-  risks_and_limits?: string;
-  human_control?: string | null;
-  effect_status: string; 
-  [key: string]: unknown;
+  effect_status?: string;
 }
 
 export interface Effect {
@@ -80,15 +79,23 @@ export interface AnalysisResult {
   limitations: string[];
 }
 
+/** Для каждого показателя времени: либо прямое значение, либо множитель, либо ничего (TO_BE_RULES, п. 4). */
 export interface StepOverride {
   step_id: string;
   technology: string;
   rationale: string;
   processing_min?: number;
   waiting_min?: number;
+  processing_factor?: number;
+  waiting_factor?: number;
   processing_assumption?: string;
   waiting_assumption?: string;
   human_control?: string;
+}
+
+export interface ComparisonContext {
+  monthly_volume?: number;
+  hourly_cost_rub?: number;
 }
 
 export interface ToBeModel {
@@ -96,7 +103,7 @@ export interface ToBeModel {
   process_id: string;
   name: string;
   note?: string;
-  comparison_context?: { monthly_volume?: number; hourly_cost_rub?: number };
+  comparison_context?: ComparisonContext;
   step_overrides: StepOverride[];
 }
 
