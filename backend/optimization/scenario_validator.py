@@ -7,9 +7,15 @@ from math import isfinite
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from pydantic import BaseModel
+
+from backend.api.validator import validate_graph
+from backend.models import AutomationPolicy, Process, Technology
+
+from ._payloads import process_payload, scenario_payload
 
 
-MANUAL_TECHNOLOGIES = frozenset({"manual", "none"})
+MANUAL_TECHNOLOGIES = frozenset({Technology.MANUAL, Technology.NONE})
 
 
 @lru_cache(maxsize=1)
@@ -36,10 +42,10 @@ def _resolve_minutes(step: Mapping, override: Mapping, field: str) -> float:
     return step[minutes]
 
 
-def validate_scenario(as_is: Mapping, scenario: Mapping) -> None:
-    """Raise ValueError for an invalid scenario for the validated As-Is process."""
-    if not isinstance(scenario, Mapping):
-        raise ValueError("scenario must be an object")
+def validate_scenario(as_is: Process | Mapping, scenario: BaseModel | Mapping) -> None:
+    """Raise ValueError for an invalid scenario or an invalid As-Is graph."""
+    as_is = process_payload(as_is)
+    scenario = scenario_payload(scenario)
     error = next(_schema_validator().iter_errors(dict(scenario)), None)
     if error is not None:
         location = ".".join(map(str, error.absolute_path)) or "scenario"
@@ -48,6 +54,7 @@ def validate_scenario(as_is: Mapping, scenario: Mapping) -> None:
             raise ValueError(f"{location}: specify only one of {fields}")
         raise ValueError(f"{location}: {error.message}")
 
+    validate_graph(as_is)
     if scenario["process_id"] != as_is["process_id"]:
         raise ValueError("scenario.process_id must match the As-Is process_id")
 
@@ -83,10 +90,14 @@ def _validate_step(step: Mapping, override: Mapping) -> None:
 
     policy = step["automation_policy"]
     automated = override["technology"] not in MANUAL_TECHNOLOGIES
-    if policy == "manual_only":
+    if policy == AutomationPolicy.MANUAL_ONLY:
         if automated:
             raise ValueError(f"{step_id}: manual_only allows only manual or none")
         if active < step["processing_min"]:
             raise ValueError(f"{step_id}: manual_only processing_min cannot be reduced")
-    if policy == "human_review" and automated and not override.get("human_control", "").strip():
+    if (
+        policy == AutomationPolicy.HUMAN_REVIEW
+        and automated
+        and not override.get("human_control", "").strip()
+    ):
         raise ValueError(f"{step_id}: human_review requires human_control")

@@ -3,12 +3,15 @@
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 
+from backend.models import Process, StepOverride
+
+from ._payloads import process_payload
 from .scenario_validator import resolve_step_times, validate_scenario
 
 
 def optimize_scenario(
-    as_is: Mapping,
-    candidates: Iterable[Mapping],
+    as_is: Process | Mapping,
+    candidates: Iterable[StepOverride | Mapping],
     *,
     scenario_id: str,
     name: str = "Сценарий оптимизации",
@@ -18,6 +21,7 @@ def optimize_scenario(
     Candidates use the step_overrides schema and carry their own assumptions.
     Each step can retain its original times. Exact ties keep the first candidate.
     """
+    as_is = process_payload(as_is)
     scenario = {
         "scenario_id": scenario_id,
         "process_id": as_is["process_id"],
@@ -28,9 +32,12 @@ def optimize_scenario(
     selected = {}
 
     for candidate in candidates:
-        if not isinstance(candidate, Mapping):
+        if isinstance(candidate, StepOverride):
+            override = candidate.model_dump(mode="json", exclude_none=True)
+        elif isinstance(candidate, Mapping):
+            override = dict(candidate)
+        else:
             raise ValueError("candidate must be a step override object")
-        override = dict(candidate)
         validate_scenario(as_is, {**scenario, "step_overrides": [override]})
         step_id = override["step_id"]
         step = steps[step_id]
