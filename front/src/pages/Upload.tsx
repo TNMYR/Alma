@@ -26,7 +26,8 @@ export default function Upload({
 
   // Черновик (выбранный файл или введённый текст) блокирует этапы, пока его не проверят.
   const showForm = !current || replacing;
-  const hasDraft = showForm && text.trim() !== "";
+  // Пока идёт «Загрузить другой процесс», этап «Процесс» остаётся рабочим, остальные блокируются.
+  const hasDraft = replacing || (showForm && text.trim() !== "");
 
   // Поднимаем состояние черновика и сбрасываем его при уходе со вкладки.
   useEffect(() => {

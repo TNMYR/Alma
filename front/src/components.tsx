@@ -34,7 +34,20 @@ const STAGES = [
 /** Какие вкладки доступны сейчас (задаётся в App по наличию данных). */
 export const StagesContext = createContext<string[]>(["/"]);
 
-export function Layout({ current, title, children }: { current: string; title: string; children: ReactNode }) {
+/** Явная карта доступности этапа: доступен, если `available[path] !== false`. */
+export type StageAvailability = Record<string, boolean>;
+
+export function Layout({
+  current,
+  title,
+  available,
+  children,
+}: {
+  current: string;
+  title: string;
+  available?: StageAvailability;
+  children: ReactNode;
+}) {
   const idx = STAGES.findIndex(([p]) => p === current);
   const reachable = useContext(StagesContext);
   return (
@@ -43,7 +56,8 @@ export function Layout({ current, title, children }: { current: string; title: s
         {STAGES.map(([path, label], i) => {
           if (i === idx)
             return <span key={path} className="stage current" aria-current="step">{label}</span>;
-          if (reachable.includes(path))
+          const enabled = available ? available[path] !== false : reachable.includes(path);
+          if (enabled)
             return <Link key={path} to={path} className={i < idx ? "stage done" : "stage open"}>{label}</Link>;
           return (
             <span key={path} className="stage locked" aria-disabled="true" title="Сначала завершите предыдущие этапы">
