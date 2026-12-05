@@ -1,16 +1,21 @@
-import type { Kpi } from "../types";
+// components/ComparisonChart.tsx
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from "recharts";
+import type { EffectResult } from "../types";
 
-export default function MetricsCard({ kpi, title }: { kpi: Kpi; title: string }) {
+export default function ComparisonChart({ result }: { result: EffectResult }) {
+    const data = [
+        { name: "Работа", asis: result.as_is.active_minutes, tobe: result.to_be.active_minutes },
+        { name: "Ожидание", asis: result.as_is.waiting_minutes, tobe: result.to_be.waiting_minutes },
+        { name: "Цикл", asis: result.as_is.cycle_minutes, tobe: result.to_be.cycle_minutes },
+    ];
     return (
-        <div className="card">
-            <h3>{title}</h3>
-            <ul>
-                <li>Активная работа: {kpi.active_minutes.toFixed(1)} мин</li>
-                <li>Ожидание: {kpi.waiting_minutes.toFixed(1)} мин</li>
-                <li>Цикл: {kpi.cycle_minutes.toFixed(1)} мин</li>
-                <li>Трудозатраты: {kpi.labor_hours.toFixed(2)} ч/мес</li>
-                <li>Стоимость: {kpi.labor_cost_rub.toLocaleString("ru-RU")} ₽/мес</li>
-            </ul>
-        </div>
+        <BarChart width={600} height={300} data={data}>
+            <XAxis dataKey="name" />
+            <YAxis />
+            <Tooltip />
+            <Legend />
+            <Bar dataKey="asis" fill="#8884d8" name="As-Is" />
+            <Bar dataKey="tobe" fill="#82ca9d" name="To-Be" />
+        </BarChart>
     );
 }
