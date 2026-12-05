@@ -1,10 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { Layout, TECH, fmt } from "../components";
+import type { StageAvailability } from "../components";
 import type { ProcessModel, StepOverride, ToBeModel } from "../types";
 
 const num = (v: string): number | undefined => (v.trim() === "" || isNaN(Number(v)) ? undefined : Math.max(0, Number(v)));
 
-export default function ToBe({ process, toBe, onChange }: { process: ProcessModel; toBe: ToBeModel; onChange: (t: ToBeModel) => void }) {
+export default function ToBe({
+  process, toBe, onChange, available,
+}: { process: ProcessModel; toBe: ToBeModel; onChange: (t: ToBeModel) => void; available?: StageAvailability }) {
   const nav = useNavigate();
   const byId = Object.fromEntries(process.steps.map((s) => [s.step_id, s]));
 
@@ -14,7 +17,7 @@ export default function ToBe({ process, toBe, onChange }: { process: ProcessMode
     onChange({ ...toBe, comparison_context: { ...toBe.comparison_context, ...p } });
 
   return (
-    <Layout current="/to-be" title={toBe.name}>
+    <Layout current="/to-be" title={toBe.name} available={available}>
       {toBe.note && <p className="muted lead">{toBe.note}</p>}
 
       <div className="card">

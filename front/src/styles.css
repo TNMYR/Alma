@@ -78,7 +78,7 @@ p { max-width: 78ch; margin: 7px 0; }
 }
 .stage.done { color: var(--accent); background: #fff5f5; }
 .stage.done:hover { border-color: #efb9c1; background: var(--accent-soft); }
-.stage.current {
+.stage.locked { color: #b8a3a8; background: transparent; cursor: not-allowed; }.stage.current {
     border-color: #e8aab3;
     background: var(--accent);
     color: #fff;

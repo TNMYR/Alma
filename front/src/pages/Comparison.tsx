@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { compare } from "../api";
 import { ErrorBox, Layout, Loading, TECH, fmt, rub } from "../components";
+import type { StageAvailability } from "../components";
 import type { EffectResult, ProcessModel, ToBeModel } from "../types";
 
-export default function Comparison({ process, toBe }: { process: ProcessModel; toBe: ToBeModel }) {
+export default function Comparison({
+  process, toBe, available,
+}: { process: ProcessModel; toBe: ToBeModel; available?: StageAvailability }) {
   const [data, setData] = useState<EffectResult | null>(null);
   const [error, setError] = useState("");
 
@@ -20,7 +23,7 @@ export default function Comparison({ process, toBe }: { process: ProcessModel; t
   const pct = (v: number | null) => (v == null ? "" : ` (−${fmt(v)}%)`);
 
   return (
-    <Layout current="/comparison" title="Сравнение As-Is и To-Be">
+    <Layout current="/comparison" title="Сравнение As-Is и To-Be" available={available}>
       {error && <ErrorBox text={error} />}
       {!data && !error && <Loading text="Считаем эффект" />}
       {data && (

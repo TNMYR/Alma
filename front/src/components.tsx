@@ -25,20 +25,45 @@ const STAGES = [
   ["/comparison", "Сравнение"],
 ];
 
-export function Layout({ current, title, children }: { current: string; title: string; children: ReactNode }) {
+export type StageAvailability = Record<string, boolean>;
+
+export function Layout({
+  current,
+  title,
+  available,
+  children,
+}: {
+  current: string;
+  title: string;
+  available?: StageAvailability;
+  children: ReactNode;
+}) {
   const idx = STAGES.findIndex(([p]) => p === current);
   return (
     <div className="page">
       <nav className="stages" aria-label="Этапы работы">
-        {STAGES.map(([path, label], i) =>
-          i < idx ? (
-            <Link key={path} to={path} className="stage done">{label}</Link>
-          ) : (
-            <span key={path} className={i === idx ? "stage current" : "stage"} aria-current={i === idx ? "step" : undefined}>
+        {STAGES.map(([path, label], i) => {
+          if (i === idx) {
+            return (
+              <span key={path} className="stage current" aria-current="step">
+                {label}
+              </span>
+            );
+          }
+          const enabled = available ? available[path] !== false : i < idx;
+          if (!enabled) {
+            return (
+              <span key={path} className="stage locked" aria-disabled="true" title="Сначала выполните предыдущие шаги">
+                {label}
+              </span>
+            );
+          }
+          return (
+            <Link key={path} to={path} className="stage done">
               {label}
-            </span>
-          )
-        )}
+            </Link>
+          );
+        })}
       </nav>
       <h1>{title}</h1>
       {children}
