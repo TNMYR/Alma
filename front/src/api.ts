@@ -1,6 +1,5 @@
 import type { AnalysisResult, EffectResult, ProcessModel, ToBeModel } from "./types";
-
-const BASE: string = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const BASE: string = import.meta.env.VITE_API_URL ?? "";;
 
 function errorText(data: any, status: number): string {
   if (Array.isArray(data?.errors)) return data.errors.join("\n");
