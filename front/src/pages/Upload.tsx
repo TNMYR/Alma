@@ -28,6 +28,7 @@ export default function Upload({
   const showForm = !current || replacing;
   const hasDraft = showForm && text.trim() !== "";
 
+  // Поднимаем состояние черновика и сбрасываем его при уходе со вкладки.
   useEffect(() => {
     onDraft?.(hasDraft);
     return () => onDraft?.(false);
@@ -67,31 +68,69 @@ export default function Upload({
   }
 
   return (
-    <Layout current="/" title="Загрузите процесс As-Is">
-      <p className="muted lead">
-        Опишите текущий процесс в JSON: этапы, время обработки, ожидание, политику автоматизации.
-        Этапы должны идти по цепочке — каждый ведёт к следующему.
-      </p>
-      <div className="card">
-        <div className="row">
-          <input type="file" accept=".json,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
-          <button className="ghost" onClick={() => setText(JSON.stringify(SAMPLE, null, 2))}>Вставить демо-пример</button>
-        </div>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder='{"process_id": "P001", "name": "...", "steps": [...]}'
-          rows={16}
-          spellCheck={false}
-          aria-label="JSON процесса"
-        />
-        <div className="row">
-          <button disabled={!text.trim() || busy} onClick={() => submit(text)}>
-            {busy ? "Проверяем…" : "Проверить и проанализировать"}
-          </button>
-        </div>
-      </div>
-      {error && <ErrorBox text={error} />}
+    <Layout current="/" title={current && !replacing ? current.name : "Загрузите процесс As-Is"} available={available}>
+      {current && !replacing && (
+        <>
+          <p className="muted lead">
+            {current.monthly_volume.toLocaleString("ru-RU")} заявок в месяц · {current.hourly_cost_rub} ₽/час · {current.steps.length} этапов
+          </p>
+          <div className="card table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Этап</th><th>Роль</th><th>Работа, мин</th><th>Ожидание, мин</th><th>Политика</th></tr></thead>
+              <tbody>
+                {current.steps.map((s) => (
+                  <tr key={s.step_id}>
+                    <td>{s.step_id}</td>
+                    <td>{s.name}</td>
+                    <td>{s.role}</td>
+                    <td>{s.processing_min}</td>
+                    <td>{s.waiting_min}</td>
+                    <td>{s.automation_policy}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row">
+            <button onClick={() => nav("/as-is")}>Перейти к анализу</button>
+            <button className="ghost" onClick={() => { setReplacing(true); setText(""); setError(""); }}>
+              Загрузить другой процесс
+            </button>
+          </div>
+        </>
+      )}
+
+      {!showForm ? null : (
+        <>
+          <p className="muted lead">
+            Опишите текущий процесс в JSON: этапы, время обработки, ожидание, политику автоматизации.
+            Этапы должны идти по цепочке — каждый ведёт к следующему.
+          </p>
+          <div className="card">
+            <div className="row">
+              <input type="file" accept=".json,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
+              <button className="ghost" onClick={() => setText(JSON.stringify(SAMPLE, null, 2))}>Вставить демо-пример</button>
+            </div>
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder='{"process_id": "P001", "name": "...", "steps": [...]}'
+              rows={16}
+              spellCheck={false}
+              aria-label="JSON процесса"
+            />
+            <div className="row">
+              <button disabled={!text.trim() || busy} onClick={() => submit(text)}>
+                {busy ? "Проверяем…" : "Проверить и проанализировать"}
+              </button>
+              {replacing && (
+                <button className="ghost" onClick={() => { setReplacing(false); setError(""); }}>Отмена</button>
+              )}
+            </div>
+          </div>
+          {error && <ErrorBox text={error} />}
+        </>
+      )}
     </Layout>
   );
 }

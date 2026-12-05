@@ -122,7 +122,13 @@ export default function App() {
                         !process ? (
                             <Navigate to="/" replace />
                         ) : toBe ? (
-                            <ToBe process={process} toBe={toBe} onChange={setToBe} available={available} />
+                            <ToBe
+                                process={process}
+                                toBe={toBe}
+                                onChange={setToBe}
+                                onReset={() => setToBe(null)}
+                                available={available}
+                            />
                         ) : (
                             <ToBePending
                                 process={process}

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 
 import type { ProcessModel, StepOverride, ToBeModel } from "../types";
 import ProcessGraph from "../widgets/ProcessGraph";
-import { Layout, TECH, fmt } from "../components";
 import type { StageAvailability } from "../components";
 import { ErrorBox, Layout, POLICY, TECH, fmt } from "../components";
 import { NO_AUTOMATION, allowedTech, resolveStep, validateScenario } from "../scenario";
@@ -21,11 +20,12 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
   );
 }
 
-export default function ToBe({ process, toBe, onChange, onReset }: {
+export default function ToBe({ process, toBe, onChange, onReset, available }: {
   process: ProcessModel;
   toBe: ToBeModel;
   onChange: (t: ToBeModel) => void;
   onReset: () => void;
+  available?: StageAvailability;
 }) {
   const nav = useNavigate();
   const [attempted, setAttempted] = useState(false);

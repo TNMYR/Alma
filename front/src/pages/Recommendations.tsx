@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 
-import { generateToBe } from "../api";
-import { ErrorBox, KpiGrid, Layout, fmt, rub } from "../components";
+
 import { analyzeProcess, generateToBe } from "../api";
 import { ErrorBox, KpiGrid, Layout, Loading, TECH, fmt, rub } from "../components";
 import type { StageAvailability } from "../components";
@@ -43,7 +42,7 @@ export default function Recommendations({
   const names = Object.fromEntries(process.steps.map((s) => [s.step_id, s.name]));
   const stepById = Object.fromEntries(process.steps.map((s) => [s.step_id, s]));
   const recs = analysis?.recommendations.recommendations ?? [];
-  const e = analysis.effect;
+  const e = analysis?.effect;
   const changed = recs.filter((r) => r.technology !== "none" && r.technology !== "manual");
   const nothingToChange = changed.length === 0;
 
@@ -89,11 +88,17 @@ export default function Recommendations({
 
       <div className="card">
         <h2>Ожидаемый эффект (валовый, гипотеза)</h2>
-        <p>
-          Экономия {fmt(e.active_saved_min)} мин на заявку ({fmt(e.active_reduction_percent)}%),
-          {" "}{fmt(e.monthly_labor_hours_saved)} ч и {rub(e.monthly_labor_saving_rub)} в месяц.
-        </p>
-        <p className="muted">{e.note}</p>
+        {e ? (
+          <>
+            <p>
+              Экономия {fmt(e.active_saved_min)} мин на заявку ({fmt(e.active_reduction_percent)}%),
+              {" "}{fmt(e.monthly_labor_hours_saved)} ч и {rub(e.monthly_labor_saving_rub)} в месяц.
+            </p>
+            <p className="muted">{e.note}</p>
+          </>
+        ) : (
+          <p className="muted">Оценка эффекта недоступна.</p>
+        )}
       </div>
       <details className="card"><summary>KPI As-Is</summary><KpiGrid kpi={analysis.kpis_as_is} /></details>
 
