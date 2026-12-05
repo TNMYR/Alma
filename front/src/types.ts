@@ -47,12 +47,16 @@ export interface Recommendation {
   step_id: string;
   technology: string;
   problem?: string | null;
+  signals: string[];              // признаки проблемы
+  arguments: string[];            // аргументы выбора технологии
+  risks: string[];                // риски
+  assumptions: string[];          // допущения
   active_before_min: number;
   active_after_min: number;
   waiting_after_assumption_min?: number | null;
-  arguments?: string;
   risks_and_limits?: string;
   human_control?: string | null;
+  effect_status: string; 
   [key: string]: unknown;
 }
 
