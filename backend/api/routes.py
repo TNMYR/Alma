@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from backend.expert_system.analyzer import analyze
 from backend.expert_system.contracts import ScenarioIn
 from backend.models import EffectResult, Process
-from backend.api.validator import valiadate_graph
+from backend.api.validator import validate_graph
 from backend.optimization.effect_estimator import estimate_effect
 from backend.optimization.scenario_validator import validate_scenario
 
@@ -24,7 +24,7 @@ class CompareIn(BaseModel):
 def validate_process(payload: Any = Body(...)) -> dict:
     try:
         Process.model_validate(payload)
-        valiadate_graph(payload)
+        validate_graph(payload)
     except ValidationError as exc:
         err = exc.errors
         return {
@@ -51,7 +51,7 @@ def analyze_process(process: Process):
     payload = process.model_dump(mode = 'json')
 
     try:
-        valiadate_graph(payload)
+        validate_graph(payload)
     except ValueError as exc:
         return JSONResponse(status_code = 422, content={"ok": False, "errors": [str(exc)]})
 
@@ -80,7 +80,7 @@ def generate_to_be(process: Process):
     proc = process.model_dump(mode="json")
 
     try:
-        valiadate_graph(proc)
+        validate_graph(proc)
 
         scenario = _build_to_be(proc)
 

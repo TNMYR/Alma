@@ -2,7 +2,7 @@
 from typing import Mapping
 
 
-def valiadate_graph(process: Mapping) -> None:
+def validate_graph(process: Mapping) -> None:
     steps = process["steps"]
     ids = [step["step_id"] for step in steps]
 
