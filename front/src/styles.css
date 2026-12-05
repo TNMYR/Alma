@@ -268,3 +268,8 @@ input:disabled { background: #faf3f4; cursor: not-allowed; }
 @media (max-width: 720px) {
     .subgrid { grid-template-columns: 1fr; }
 }
+
+/* ---------- вкладки этапов ---------- */
+.stage.open { color: var(--accent); }
+.stage.open:hover { border-color: #efb9c1; background: var(--accent-soft); }
+.stage.locked { opacity: .5; cursor: not-allowed; }

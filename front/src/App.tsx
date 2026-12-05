@@ -5,6 +5,7 @@ import AsIs from "./pages/AsIs";
 import Recommendations from "./pages/Recommendations";
 import ToBe from "./pages/ToBe";
 import Comparison from "./pages/Comparison";
+import { StagesContext } from "./components";
 import type { ProcessModel, AnalysisResult, ToBeModel } from "./types";
 
 export default function App() {
@@ -14,7 +15,13 @@ export default function App() {
   const [toBe, setToBe] = useState<ToBeModel | null>(null);
   const [toBeBase, setToBeBase] = useState<ToBeModel | null>(null); // сценарий, как его сформировал backend
 
+  const reachable = ["/"];
+  if (process) reachable.push("/as-is");
+  if (process && analysis) reachable.push("/recommendations");
+  if (process && toBe) reachable.push("/to-be", "/comparison");
+
   return (
+    <StagesContext.Provider value={reachable}>
     <BrowserRouter>
       <Routes>
         <Route
@@ -72,5 +79,6 @@ export default function App() {
         />
       </Routes>
     </BrowserRouter>
+    </StagesContext.Provider>
   );
 }
