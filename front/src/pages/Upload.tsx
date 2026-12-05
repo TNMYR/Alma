@@ -1,47 +1,68 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../services/api";
+import { validateProcess } from "../api";
+import { ErrorBox, Layout } from "../components";
+import { SAMPLE } from "../sample";
 import type { ProcessModel } from "../types";
 
 export default function Upload({ onLoaded }: { onLoaded: (p: ProcessModel) => void }) {
-    const [error, setError] = useState<string | null>(null);
-    const [preview, setPreview] = useState<ProcessModel | null>(null);
-    const navigate = useNavigate();
+  const nav = useNavigate();
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-    async function handleFile(file: File) {
-        setError(null);
-        try {
-            const text = await file.text();
-            const parsed = JSON.parse(text) as ProcessModel;
-            const res = await api.uploadProcess(parsed);
-            if (!res.ok) {
-                setError((res.errors ?? ["Неизвестная ошибка"]).join("\n"));
-                return;
-            }
-            setPreview(parsed);
-            onLoaded(parsed);
-        } catch (e) {
-            setError(e instanceof Error ? e.message : "Ошибка чтения файла");
-        }
+  async function submit(raw: string) {
+    setError("");
+    let parsed: ProcessModel;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      setError("Это не JSON. Проверьте запятые и кавычки.");
+      return;
     }
+    setBusy(true);
+    try {
+      const res = await validateProcess(parsed);
+      if (!res.ok) return setError(res.errors.join("\n"));
+      onLoaded(parsed);
+      nav("/as-is");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
-    return (
-        <div className="page">
-            <h1>Загрузка процесса</h1>
-            <input
-                type="file"
-                accept="application/json"
-                onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
-            />
-            {error && <pre className="error">{error}</pre>}
-            {preview && (
-                <div className="card">
-                    <h2>{preview.name}</h2>
-                    <p>{preview.description}</p>
-                    <p>Этапов: {preview.steps.length}</p>
-                    <button onClick={() => navigate("/as-is")}>Построить As-Is</button>
-                </div>
-            )}
+  async function onFile(f?: File) {
+    if (f) setText(await f.text());
+  }
+
+  return (
+    <Layout current="/" title="Загрузите процесс As-Is">
+      <p className="muted lead">
+        Опишите текущий процесс в JSON: этапы, время обработки, ожидание, политику автоматизации.
+        Этапы должны идти по цепочке — каждый ведёт к следующему.
+      </p>
+      <div className="card">
+        <div className="row">
+          <input type="file" accept=".json,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
+          <button className="ghost" onClick={() => setText(JSON.stringify(SAMPLE, null, 2))}>Вставить пример</button>
         </div>
-    );
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder='{"process_id": "P001", "name": "...", "steps": [...]}'
+          rows={16}
+          spellCheck={false}
+          aria-label="JSON процесса"
+        />
+        <div className="row">
+          <button disabled={!text.trim() || busy} onClick={() => submit(text)}>
+            {busy ? "Проверяем…" : "Проверить и проанализировать"}
+          </button>
+        </div>
+      </div>
+      {error && <ErrorBox text={error} />}
+    </Layout>
+  );
 }

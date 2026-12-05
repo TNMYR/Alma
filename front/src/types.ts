@@ -1,79 +1,120 @@
-export type AutomationPolicy = "allow" | "human_review" | "manual_only";
+export type Policy = "allow" | "human_review" | "manual_only";
 
-export type ActionType =
-    | "data_entry"
-    | "document_analysis"
-    | "rule_check"
-    | "expert_judgment"
-    | "approval"
-    | "notification"
-    | "data_lookup"
-    | "reporting";
-
-export interface Step {
-    step_id: string;
-    name: string;
-    role: string;
-    action_type: ActionType;
-    processing_min: number;
-    waiting_min: number;
-    error_rate?: number;
-    automation_policy: AutomationPolicy;
-    next_steps: string[];
-    description?: string;
+export interface StepModel {
+  step_id: string;
+  name: string;
+  role: string;
+  action_type: string;
+  processing_min: number;
+  waiting_min: number;
+  error_rate?: number | null;
+  automation_policy: Policy;
+  next_steps: string[];
+  description?: string | null;
 }
 
 export interface ProcessModel {
-    process_id: string;
-    name: string;
-    description?: string;
-    monthly_volume: number;
-    hourly_cost_rub: number;
-    steps: Step[];
+  process_id: string;
+  name: string;
+  description?: string | null;
+  monthly_volume: number;
+  hourly_cost_rub: number;
+  steps: StepModel[];
 }
 
 export interface Kpi {
-    active_minutes: number;
-    waiting_minutes: number;
-    cycle_minutes: number;
-    labor_hours: number;
-    labor_cost_rub: number;
+  active_minutes: number;
+  waiting_minutes: number;
+  cycle_minutes: number;
+  monthly_labor_hours: number;
+  monthly_labor_cost_rub: number;
+}
+
+export interface Problem {
+  step_id: string;
+  step_name: string;
+  priority: number;
+  significance: string;
+  discouraged: boolean;
+  reason: string;
+  problem: string;
+  evidence: string;
+  score: number;
+  signals: string[];
 }
 
 export interface Recommendation {
-    step_id: string;
-    problem: string;
-    signals: string[];
-    technology: "rules" | "api" | "rpa" | "ml" | "genai" | "manual" | "none";
-    arguments: string[];
-    risks: string[];
-    assumptions: string[];
-    effect_status: "hypothesis" | "calculated";
+  step_id: string;
+  technology: string;
+  problem?: string | null;
+  active_before_min: number;
+  active_after_min: number;
+  waiting_after_assumption_min?: number | null;
+  arguments?: string;
+  risks_and_limits?: string;
+  human_control?: string | null;
+  [key: string]: unknown;
+}
+
+export interface Effect {
+  active_saved_min: number;
+  active_reduction_percent: number;
+  monthly_labor_hours_saved: number;
+  monthly_labor_saving_rub: number;
+  organizational_waiting_saved_min: number;
+  cycle_minutes_after_assumption: number;
+  note: string;
 }
 
 export interface AnalysisResult {
-    process_id: string;
-    problems: Recommendation[];
-    no_changes_needed: boolean;
-    no_changes_reason?: string;
-    kpi_as_is: Kpi;
+  process: { process_id: string; name: string };
+  verdict: { kind: string; title: string; summary: string };
+  kpis_as_is: Kpi;
+  problems: { problems: Problem[]; total_score: number; count: number };
+  recommendations: { recommendations: Recommendation[] };
+  effect: Effect;
+  limitations: string[];
 }
 
-export interface ToBeStepOverride {
-    step_id: string;
-    processing_min?: number;
-    waiting_min?: number;
-    technology?: Recommendation["technology"];
+export interface StepOverride {
+  step_id: string;
+  technology: string;
+  rationale: string;
+  processing_min?: number;
+  waiting_min?: number;
+  processing_assumption?: string;
+  waiting_assumption?: string;
+  human_control?: string;
 }
 
 export interface ToBeModel {
-    process_id: string;
-    overrides: ToBeStepOverride[];
+  scenario_id: string;
+  process_id: string;
+  name: string;
+  note?: string;
+  comparison_context?: { monthly_volume?: number; hourly_cost_rub?: number };
+  step_overrides: StepOverride[];
 }
 
-export interface ComparisonResult {
-    kpi_as_is: Kpi;
-    kpi_to_be: Kpi;
-    gross_saving_rub: number;
-    active_saving_min_per_case: number;
+export interface Savings {
+  active_saved_per_case_min: number;
+  cycle_saved_per_case_min: number;
+  monthly_labor_hours_saved: number;
+  gross_labor_saving_rub_per_month: number;
+  active_reduction_percent: number | null;
+  cycle_reduction_percent: number | null;
+}
+
+export interface StepEffect extends StepOverride {
+  as_is: Kpi;
+  to_be: Kpi;
+  delta: Savings & { waiting_saved_per_case_min: number };
+}
+
+export interface EffectResult {
+  as_is: Kpi;
+  to_be: Kpi;
+  delta: Savings;
+  comparison_context: { monthly_volume: number; hourly_cost_rub: number };
+  steps: StepEffect[];
 }
