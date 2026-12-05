@@ -1,8 +1,3 @@
-"""Оркестратор: процесс As-Is -> анализ -> рекомендации.
-
-Публичный вход — ``analyze(process_dict)``: детерминирован, без LLM.
-"""
-
 from __future__ import annotations
 
 import json
@@ -36,7 +31,6 @@ RECOMMENDATION_LIMITATIONS = (
     "Процесс считается линейным: ветвления, циклы и параллельные потоки "
     "не моделируются.",
 )
-
 
 def _effect_dict(
     process: ProcessFeatures, recs: RecommendationSet
@@ -79,7 +73,6 @@ def _effect_dict(
             "организационной гипотезой."
         ),
     }
-
 
 def _verdict(
     process: ProcessFeatures,
@@ -132,9 +125,7 @@ def _verdict(
     summary += org_waiting_note
     return {"kind": VERDICT_IMPROVEMENTS, "title": title, "summary": summary}
 
-
 def analyze(process: dict[str, Any]) -> dict[str, Any]:
-    """Полный детерминированный анализ процесса (без LLM)."""
     features = extract(process)
     analysis = build_report(features)
     priority = prioritize(features)
@@ -206,7 +197,5 @@ def analyze(process: dict[str, Any]) -> dict[str, Any]:
         },
     }
 
-
 def analyze_json(process_json: str) -> dict[str, Any]:
-    """То же, но вход — JSON-строка."""
     return analyze(json.loads(process_json))

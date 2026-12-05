@@ -26,7 +26,6 @@ def validate_process(payload: Any = Body(...)) -> dict:
         Process.model_validate(payload)
         validate_graph(payload)
     except ValidationError as exc:
-        err = exc.errors
         return {
             "ok": False,
             "errors": [

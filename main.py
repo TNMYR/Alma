@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import logging
 
-# Импортируем твой существующий роутер
 from backend.api.routes import router
 
 logger = logging.getLogger("ai_process_architect")
@@ -26,18 +25,12 @@ async def value_error_handler(request: Request, exc: ValueError):
     logger.warning(f"ValueError на {request.url.path}: {exc}")
     return JSONResponse(status_code=422, content={"ok": False, "errors": [str(exc)]})
 
-@app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, exc: Exception):
-    logger.exception(f"Необработанная ошибка на {request.url.path}")
-    return JSONResponse(status_code=500, content={"ok": False, "errors": ["Внутренняя ошибка сервера"]})
 
-# ВАЖНО: подключаем роутер с префиксом, чтобы фронт нашел /api/process/...
+
+
 app.include_router(router)
 
 @app.get("/health")
 def health():
     return {"ok": True}
 
-@app.get("/api/health")
-def api_health():
-    return {"ok": True}

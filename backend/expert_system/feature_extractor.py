@@ -1,10 +1,3 @@
-"""Признаки этапа и процесса.
-
-Рубли здесь валюта не считают, кроме оценки окупаемости этапа
-(``potential_rub``): это та же формула CALCULATION_RULES, но для порога
-«не оптимизировать любой ценой». KPI процесса считается в analyzer.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,11 +17,8 @@ from .thresholds import (
     ACTIVE_BOTTLENECK_MIN,
 )
 
-
 @dataclass(frozen=True)
 class StepMetrics:
-    """Признаки этапа для детектора проблем."""
-
     step_id: str
     name: str
     role: str
@@ -41,7 +31,6 @@ class StepMetrics:
     monthly_volume: int
     hourly_cost_rub: float
 
-    # доли от процесса
     share_active: float
     share_waiting: float
     share_cycle: float
@@ -55,14 +44,10 @@ class StepMetrics:
     is_fast: bool
     is_low_error: bool
     is_minor_share: bool
-    # «Сервис» — машинное время, не труд сотрудника
     is_service: bool
-
 
 @dataclass(frozen=True)
 class ProcessFeatures:
-    """Признаки процесса и KPI As-Is по формулам CALCULATION_RULES.md."""
-
     process_id: str
     name: str
     monthly_volume: int
@@ -81,13 +66,10 @@ class ProcessFeatures:
     is_balanced: bool
     balanced_reason: str
 
-
 def _share(value: float, total: float) -> float:
     return value / total if total else 0.0
 
-
 def extract(process: dict[str, Any]) -> ProcessFeatures:
-    """Построить признаки этапов; вход — dict по process.schema.json."""
     process_id = str(process.get("process_id", ""))
     name = str(process.get("name", ""))
     monthly_volume = int(process.get("monthly_volume", 0))
@@ -118,8 +100,6 @@ def extract(process: dict[str, Any]) -> ProcessFeatures:
         share_cycle = _share(processing + waiting, cycle_minutes)
 
         is_waiting_bottleneck = waiting >= WAITING_BOTTLENECK_MIN
-        # «Доля в цикле» тоже сигнал трудоёмкости, если сам этап не совсем
-        # короткий ((processing, waiting) = FAST_STEP_MIN в thresholds).
         is_active_bottleneck = processing >= ACTIVE_BOTTLENECK_MIN or (
             share_cycle >= SHARE_BOTTLENECK_THRESHOLD
             and processing + waiting > FAST_STEP_MIN

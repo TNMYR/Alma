@@ -1,10 +1,3 @@
-"""Публичный API экспертной системы — слой «что не так и что предложить».
-
-Вход — процесс As-Is (``process.schema.json``), выход — детерминированный
-отчёт с KPI, проблемами, значимостью, рекомендациями и эффектом.
-LLM не используется: все решения воспроизводимы.
-"""
-
 from __future__ import annotations
 
 from .analysis_report import AnalysisReport, analyze_process, build_report

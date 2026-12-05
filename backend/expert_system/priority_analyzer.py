@@ -1,9 +1,3 @@
-"""Приоритет проблем в масштабе процесса и флаг «не оптимизировать любой ценой».
-
-priority = score * (0.5 + 0.5 * доля_этапа_в_цикле / максимальная_доля).
-discouraged = проблема по трудоёмкости, но потенциал ниже порога окупаемости.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,22 +12,16 @@ from .problem_detector import (
 )
 from .thresholds import MIN_MONTHLY_SAVING_RUB, SCORE_HIGH, SCORE_MEDIUM
 
-
 @dataclass(frozen=True)
 class PrioritizedProblem:
-    """Проблема с приоритетом этапа в процессе."""
-
     problem: Problem
     step: StepMetrics
     priority: float
     discouraged: bool
     reason: str
 
-
 @dataclass(frozen=True)
 class PriorityReport:
-    """Итог: проблемы по приоритету + сводка."""
-
     problems: list[PrioritizedProblem]
     problem_report: ProblemReport
     process: ProcessFeatures
@@ -63,15 +51,12 @@ class PriorityReport:
             "count": len(self.problems),
         }
 
-
 def _share_boost(step: StepMetrics, max_share: float) -> float:
     if max_share <= 0:
         return 1.0
     return 0.5 + 0.5 * (step.share_cycle / max_share)
 
-
 def prioritize(process: ProcessFeatures) -> PriorityReport:
-    """Сопоставить проблемы с приоритетом этапов."""
     problem_report = detect(process)
     by_step = {s.step_id: s for s in process.steps}
     max_share = max((s.share_cycle for s in process.steps), default=0.0)
@@ -85,14 +70,11 @@ def prioritize(process: ProcessFeatures) -> PriorityReport:
         priority = problem.score * _share_boost(step, max_share)
 
         has_waiting = SignalKind.WAITING in problem.signals
-        # Трудоёмкость, долю цикла и потенциал упрощения считаем работой над
-        # активным временем; качество и ожидание сами по себе — нет.
         has_active = any(
             s in (SignalKind.ACTIVE, SignalKind.SHARE, SignalKind.SIMPLE_POTENTIAL)
             for s in problem.signals
         )
 
-        # «Не оптимизировать любой ценой»: решается только по трудоёмкости.
         discouraged = False
         reason = ""
         if has_active and step.potential_rub < MIN_MONTHLY_SAVING_RUB:
@@ -122,9 +104,7 @@ def prioritize(process: ProcessFeatures) -> PriorityReport:
     problems.sort(key=lambda p: p.priority, reverse=True)
     return PriorityReport(problems=problems, problem_report=problem_report, process=process)
 
-
 def significance_label(score: float) -> str:
-    """Человекочитаемая значимость по баллам."""
     if score >= SCORE_HIGH:
         return "высокая"
     if score >= SCORE_MEDIUM:

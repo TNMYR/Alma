@@ -1,9 +1,3 @@
-﻿"""Подбор технологии для этапа по его типу действия и политике автоматизации.
-
-Здесь решается только «чем технически можно помочь этапу». Значимость
-проблемы учитывается отдельно в recommendations.py.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,20 +22,15 @@ _TECH_BY_ACTION = {
 _HUMAN_REVIEW_SUPPORT = frozenset({"rpa", "template_automation", "rules_api"})
 _SUPPORT_TECHS = frozenset({"classic_ml", "ocr_llm_human_review", "llm_assistant"})
 
-
 @dataclass(frozen=True)
 class StepTechnology:
-    """Результат подбора технологии для этапа."""
-
     technology: Optional[str]
     human_control: Optional[str]
     human_review_required: bool
-    processing_factor: Optional[float]  # доля сохранённого активного времени вне поддержки
+    processing_factor: Optional[float]
     reason: str
 
-
 def flatten_technology(action_type: str, policy: str) -> str:
-    """Технология этапа по матрице и политике, без учёта значимости проблемы."""
     base = _TECH_BY_ACTION.get(action_type, "other") if action_type else "other"
     base = _TECH_BY_ACTION.get(base, base)
     if policy == "manual_only":
@@ -50,7 +39,6 @@ def flatten_technology(action_type: str, policy: str) -> str:
         return base if base in _HUMAN_REVIEW_SUPPORT else "ocr_llm_human_review"
     return base
 
-
 def _default_human_control(step) -> str:
     return (
         f"Роль «{step.role}» проверяет и подтверждает результат технологии "
@@ -58,12 +46,7 @@ def _default_human_control(step) -> str:
         "не алгоритм."
     )
 
-
 def select_technology(step, problem_exists: bool) -> StepTechnology:
-    """Подобрать технологию с учётом политики.
-
-    problem_exists=False и малый потенциал у allow-этапа -> NONE.
-    """
     policy = getattr(step, "automation_policy", "allow")
     potential_rub = getattr(step, "potential_rub", 0.0)
 
