@@ -2,34 +2,43 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { analyzeProcess } from "../api";
 import { ErrorBox, KpiGrid, Layout, Loading, Tape } from "../components";
+import type { StageAvailability } from "../components";
 import type { AnalysisResult, ProcessModel } from "../types";
 import ProcessGraph from "../widgets/ProcessGraph";
 
-export default function AsIs({ process, onAnalyzed }: { process: ProcessModel; onAnalyzed: (a: AnalysisResult) => void }) {
+export default function AsIs({
+  process,
+  analysis,
+  onAnalyzed,
+  available,
+}: {
+  process: ProcessModel;
+  analysis: AnalysisResult | null;
+  onAnalyzed: (a: AnalysisResult) => void;
+  available?: StageAvailability;
+}) {
   const nav = useNavigate();
-  const [data, setData] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (analysis) return;
     let alive = true;
-    setData(null);
     setError("");
     analyzeProcess(process)
-      .then((a) => {
-        if (!alive) return;
-        setData(a);
-        onAnalyzed(a);
-      })
+      .then((a) => alive && onAnalyzed(a))
       .catch((e) => alive && setError(e.message));
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [process]);
+  }, [process, analysis]);
 
+  const data = analysis;
   const problems = data?.problems.problems ?? [];
   const flagged = new Set(problems.map((p) => p.step_id));
 
   return (
-    <Layout current="/as-is" title={process.name}>
+    <Layout current="/as-is" title={process.name} available={available}>
       <p className="muted lead">
         {process.monthly_volume.toLocaleString("ru-RU")} заявок в месяц · {process.hourly_cost_rub} ₽/час
       </p>

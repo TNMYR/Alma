@@ -1,16 +1,37 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { validateProcess } from "../api";
 import { ErrorBox, Layout } from "../components";
+import type { StageAvailability } from "../components";
 import { SAMPLE } from "../sample";
 import { checkProcessNumbers } from "../scenario";
 import type { ProcessModel } from "../types";
 
-export default function Upload({ onLoaded }: { onLoaded: (p: ProcessModel) => void }) {
+export default function Upload({
+  onLoaded,
+  current,
+  available,
+  onDraft,
+}: {
+  onLoaded: (p: ProcessModel) => void;
+  current?: ProcessModel | null;
+  available?: StageAvailability;
+  onDraft?: (active: boolean) => void;
+}) {
   const nav = useNavigate();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+
+  // Черновик (выбранный файл или введённый текст) блокирует этапы, пока его не проверят.
+  const showForm = !current || replacing;
+  const hasDraft = showForm && text.trim() !== "";
+
+  useEffect(() => {
+    onDraft?.(hasDraft);
+    return () => onDraft?.(false);
+  }, [hasDraft, onDraft]);
 
   async function submit(raw: string) {
     setError("");
@@ -30,6 +51,8 @@ export default function Upload({ onLoaded }: { onLoaded: (p: ProcessModel) => vo
     try {
       const res = await validateProcess(parsed);
       if (!res.ok) return setError(res.errors.join("\n"));
+      setText("");
+      setReplacing(false);
       onLoaded(parsed as ProcessModel);
       nav("/as-is");
     } catch (e) {
