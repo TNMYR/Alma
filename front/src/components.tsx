@@ -17,6 +17,12 @@ export const TECH: Record<string, string> = {
   llm_assistant: "LLM-ассистент",
 };
 
+export const POLICY: Record<string, string> = {
+  allow: "автоматизация допустима",
+  human_review: "только с проверкой человеком",
+  manual_only: "только вручную",
+};
+
 const STAGES = [
   ["/", "Процесс"],
   ["/as-is", "Анализ As-Is"],
