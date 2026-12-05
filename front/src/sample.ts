@@ -1,9 +1,10 @@
 import type { ProcessModel } from "./types";
 
+/** Демо-пример. ID отличается от официального P001, чтобы их не путали. */
 export const SAMPLE: ProcessModel = {
-  process_id: "P001",
-  name: "Согласование договора поставки",
-  description: "Пример: заявка проходит проверку, согласование и подписание.",
+  process_id: "DEMO-001",
+  name: "Согласование договора поставки (демо)",
+  description: "Учебный пример: заявка проходит проверку, согласование и подписание.",
   monthly_volume: 400,
   hourly_cost_rub: 900,
   steps: [

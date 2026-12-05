@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { validateProcess } from "../api";
 import { ErrorBox, Layout } from "../components";
 import { SAMPLE } from "../sample";
+import { checkProcessNumbers } from "../scenario";
 import type { ProcessModel } from "../types";
 
 export default function Upload({ onLoaded }: { onLoaded: (p: ProcessModel) => void }) {
@@ -13,18 +14,23 @@ export default function Upload({ onLoaded }: { onLoaded: (p: ProcessModel) => vo
 
   async function submit(raw: string) {
     setError("");
-    let parsed: ProcessModel;
+    let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
     } catch {
       setError("Это не JSON. Проверьте запятые и кавычки.");
       return;
     }
+    const local = checkProcessNumbers(parsed);
+    if (local.length) {
+      setError(local.join("\n"));
+      return;
+    }
     setBusy(true);
     try {
       const res = await validateProcess(parsed);
       if (!res.ok) return setError(res.errors.join("\n"));
-      onLoaded(parsed);
+      onLoaded(parsed as ProcessModel);
       nav("/as-is");
     } catch (e) {
       setError((e as Error).message);
@@ -46,7 +52,7 @@ export default function Upload({ onLoaded }: { onLoaded: (p: ProcessModel) => vo
       <div className="card">
         <div className="row">
           <input type="file" accept=".json,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
-          <button className="ghost" onClick={() => setText(JSON.stringify(SAMPLE, null, 2))}>Вставить пример</button>
+          <button className="ghost" onClick={() => setText(JSON.stringify(SAMPLE, null, 2))}>Вставить демо-пример</button>
         </div>
         <textarea
           value={text}

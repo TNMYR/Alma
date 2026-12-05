@@ -8,73 +8,69 @@ import Comparison from "./pages/Comparison";
 import type { ProcessModel, AnalysisResult, ToBeModel } from "./types";
 
 export default function App() {
-    const [process, setProcess] = useState<ProcessModel | null>(null);
-    const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
-    const [toBe, setToBe] = useState<ToBeModel | null>(null);
+  // process — неизменяемый снимок As-Is: ни одна страница его не меняет.
+  const [process, setProcess] = useState<ProcessModel | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [toBe, setToBe] = useState<ToBeModel | null>(null);
+  const [toBeBase, setToBeBase] = useState<ToBeModel | null>(null); // сценарий, как его сформировал backend
 
-    return (
-        <BrowserRouter>
-            <Routes>
-                <Route
-                    path="/"
-                    element={
-                        <Upload
-                            onLoaded={(p) => {
-                                setProcess(p);
-                                setAnalysis(null);
-                                setToBe(null);
-                            }}
-                        />
-                    }
-                />
-                <Route
-                    path="/as-is"
-                    element={
-                        process ? (
-                            <AsIs
-                                process={process}
-                                onAnalyzed={(a) => setAnalysis(a)}
-                            />
-                        ) : (
-                            <Navigate to="/" />
-                        )
-                    }
-                />
-                <Route
-                    path="/recommendations"
-                    element={
-                        process && analysis ? (
-                            <Recommendations
-                                process={process}
-                                analysis={analysis}
-                                onToBeCreated={(t) => setToBe(t)}
-                            />
-                        ) : (
-                            <Navigate to="/" />
-                        )
-                    }
-                />
-                <Route
-                    path="/to-be"
-                    element={
-                        process && toBe ? (
-                            <ToBe process={process} toBe={toBe} onChange={setToBe} />
-                        ) : (
-                            <Navigate to="/" />
-                        )
-                    }
-                />
-                <Route
-                    path="/comparison"
-                    element={
-                        process && toBe ? (
-                            <Comparison process={process} toBe={toBe} />
-                        ) : (
-                            <Navigate to="/" />
-                        )
-                    }
-                />
-            </Routes>
-        </BrowserRouter>
-    );
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Upload
+              onLoaded={(p) => {
+                setProcess(p);
+                setAnalysis(null);
+                setToBe(null);
+                setToBeBase(null);
+              }}
+            />
+          }
+        />
+        <Route
+          path="/as-is"
+          element={process ? <AsIs process={process} onAnalyzed={setAnalysis} /> : <Navigate to="/" />}
+        />
+        <Route
+          path="/recommendations"
+          element={
+            process && analysis ? (
+              <Recommendations
+                process={process}
+                analysis={analysis}
+                onToBeCreated={(t) => {
+                  setToBe(t);
+                  setToBeBase(t);
+                }}
+              />
+            ) : (
+              <Navigate to="/" />
+            )
+          }
+        />
+        <Route
+          path="/to-be"
+          element={
+            process && toBe ? (
+              <ToBe
+                process={process}
+                toBe={toBe}
+                onChange={setToBe}
+                onReset={() => toBeBase && setToBe(toBeBase)}
+              />
+            ) : (
+              <Navigate to="/" />
+            )
+          }
+        />
+        <Route
+          path="/comparison"
+          element={process && toBe ? <Comparison process={process} toBe={toBe} /> : <Navigate to="/" />}
+        />
+      </Routes>
+    </BrowserRouter>
+  );
 }
