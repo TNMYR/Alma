@@ -315,12 +315,46 @@ def _quality_recommendation(p: PrioritizedProblem) -> Recommendation:
         discouraged=False,
     )
 
+def _no_change_problem(step: StepMetrics) -> str:
+    if step.is_service:
+        return (
+            "Проблема не выявлена: этап выполняет сервис, автоматизировать "
+            "нечего — изменение к приоритету не относится."
+        )
+    return "Проблема не выявлена — этап к приоритету не относится."
+
+def _no_change_discouraged(step: StepMetrics) -> bool:
+    if step.is_service:
+        return False
+    if step.automation_policy == "manual_only":
+        return False
+    return step.potential_rub < MIN_MONTHLY_SAVING_RUB
+
+def _no_change_risks(step: StepMetrics, discouraged: bool) -> str:
+    parts = [f"Ограничение: {_no_change_problem(step).split(':')[0].lower()[:-1]}."]
+    if step.is_service:
+        parts.append("Сервис уже выполняет работу — автоматизировать нечего.")
+    if step.automation_policy == "manual_only":
+        parts.append("Вмешательство дало бы только расходы без эффекта.")
+    if discouraged:
+        parts.append(
+            f"Экономический потенциал этапа ниже порога "
+            f"{MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — эффект может не покрыть "
+            "стоимость внедрения и сопровождения."
+        )
+    parts.append(
+        "Все цифры эффекта — валовые: стоимость лицензий, разработки, обучения "
+        "и сопровождения не вычиталась."
+    )
+    return " ".join(parts)
+
 def _no_change_recommendation(step: StepMetrics) -> Recommendation:
     er = step.error_rate if step.error_rate is not None else "—"
+    discouraged = _no_change_discouraged(step)
     return Recommendation(
         step_id=step.step_id,
         step_name=step.name,
-        problem="Проблема не выявлена — этап к приоритету не относится.",
+        problem=_no_change_problem(step),
         evidence=(
             f"активное время {step.processing_min:g} мин/заявку, ожидание "
             f"{step.waiting_min:g} мин, доля в цикле {step.share_cycle * 100:.1f}%, "
@@ -329,12 +363,7 @@ def _no_change_recommendation(step: StepMetrics) -> Recommendation:
         ),
         technology=NONE,
         arguments=_tech_arguments(step),
-        risks_and_limits=(
-            _TECH_RISKS[NONE]
-            + " Изменение здесь не входит в план: сберегаемое время меньше "
-            f"{MIN_CASE_SAVING_MIN:g} мин/заявку или потенциал ниже порога "
-            "окупаемости."
-        ),
+        risks_and_limits=_no_change_risks(step, discouraged),
         human_control=None,
         active_before_min=step.processing_min,
         active_after_min=step.processing_min,
@@ -343,7 +372,7 @@ def _no_change_recommendation(step: StepMetrics) -> Recommendation:
         monthly_saving_hours=0.0,
         waiting_after_assumption_min=None,
         priority=0.0,
-        discouraged=True,
+        discouraged=discouraged,
     )
 
 def build_recommendations(
