@@ -103,20 +103,26 @@ def _build_to_be(proc: dict) -> dict:
     overrides = []
 
     for r in recs:
+        changed = (
+            r['active_after_min'] != r['active_before_min']
+            or r['waiting_after_assumption_min'] is not None
+        )
+        if not changed:                       
+            continue
+
         override = {
             'step_id': r['step_id'],
             'technology': r['technology'],
             'rationale': r['problem'] or 'Этап не требует изменений.',
         }
 
-        if r['active_after_min'] != r["active_before_min"]:
-
-            override['processing_min'] = r['active_after_min'] 
-            override['processing_assumption'] = r['arguments']
+        if r['active_after_min'] != r['active_before_min']:
+            override['processing_min'] = r['active_after_min']
+            override['processing_assumption'] = r['processing_assumption']   
 
         if r['waiting_after_assumption_min'] is not None:
             override['waiting_min'] = r['waiting_after_assumption_min']
-            override['waiting_assumption'] = r['risks_and_limits']
+            override['waiting_assumption'] = r['waiting_assumption']         
 
         if r['human_control']:
             override['human_control'] = r['human_control']
