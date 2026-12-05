@@ -7,7 +7,7 @@ from backend.expert_system.contracts import ScenarioIn
 from backend.models import EffectResult, Process
 from backend.api.validator import validate_graph
 from backend.optimization.effect_estimator import estimate_effect
-from backend.optimization.scenario_validator import validate_scenario
+from backend.optimization.scenario_builder import build_recommended_scenario
 
 router = APIRouter(prefix = "/api/process")
 
@@ -83,7 +83,6 @@ def generate_to_be(process: Process):
 
         scenario = _build_to_be(proc)
 
-        validate_scenario(proc, scenario)
 
     except ValueError as exc:
         return JSONResponse(
@@ -98,41 +97,5 @@ def generate_to_be(process: Process):
 
 
 def _build_to_be(proc: dict) -> dict:
-    recs = analyze(proc)['recommendations']['recommendations']
-
-    overrides = []
-
-    for r in recs:
-        changed = (
-            r['active_after_min'] != r['active_before_min']
-            or r['waiting_after_assumption_min'] is not None
-        )
-        if not changed:                       
-            continue
-
-        override = {
-            'step_id': r['step_id'],
-            'technology': r['technology'],
-            'rationale': r['problem'] or 'Этап не требует изменений.',
-        }
-
-        if r['active_after_min'] != r['active_before_min']:
-            override['processing_min'] = r['active_after_min']
-            override['processing_assumption'] = r['processing_assumption']   
-
-        if r['waiting_after_assumption_min'] is not None:
-            override['waiting_min'] = r['waiting_after_assumption_min']
-            override['waiting_assumption'] = r['waiting_assumption']         
-
-        if r['human_control']:
-            override['human_control'] = r['human_control']
-
-        overrides.append(override)
-
-    return {
-        "scenario_id": f'auto-{proc['process_id']}',
-        "process_id": proc["process_id"],
-        "name" : f"To-Be по рекомендациям - {proc['name']}",
-        "note": "Допущения сгенерированы детерминированно; проверьте перед применением",
-        "step_overrides": overrides,
-    }
+    recommendations = analyze(proc)["recommendations"]["recommendations"]
+    return build_recommended_scenario(proc, recommendations)
