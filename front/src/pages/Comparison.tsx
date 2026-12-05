@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { compare } from "../api";
 import { ErrorBox, Layout, Loading, TECH, fmt, rub } from "../components";
-import { normalizeToBe, resolveStep, validateScenario } from "../scenario";
+
 import type { EffectResult, ProcessModel, ToBeModel } from "../types";
+import type { StageAvailability } from "../components";
+import { normalizeToBe, resolveStep, validateScenario } from "../scenario";
 import ComparisonChart from "../widgets/ComparisonChart";
 import ProcessGraph from "../widgets/ProcessGraph";
 
@@ -11,7 +13,9 @@ import ProcessGraph from "../widgets/ProcessGraph";
 const minus = (v: number) => (v < 0 ? `+${fmt(-v)}` : `−${fmt(v)}`);
 const pct = (v: number | null) => (v == null || v === 0 ? "" : ` (${v > 0 ? "−" : "+"}${fmt(Math.abs(v))}%)`);
 
-export default function Comparison({ process, toBe }: { process: ProcessModel; toBe: ToBeModel }) {
+export default function Comparison({
+  process, toBe, available,
+}: { process: ProcessModel; toBe: ToBeModel; available?: StageAvailability }) {
   const [data, setData] = useState<EffectResult | null>(null);
   const [error, setError] = useState("");
 
@@ -42,7 +46,7 @@ export default function Comparison({ process, toBe }: { process: ProcessModel; t
   const documented = data?.steps.filter((s) => s.rationale || s.processing_assumption || s.waiting_assumption || s.human_control) ?? [];
 
   return (
-    <Layout current="/comparison" title="Сравнение As-Is и To-Be">
+    <Layout current="/comparison" title="Сравнение As-Is и To-Be" available={available}>
       {error && <ErrorBox text={error} />}
       {!data && !error && <Loading text="Считаем эффект" />}
       {data && (

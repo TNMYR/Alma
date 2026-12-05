@@ -1,10 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+
+import type { ProcessModel, StepOverride, ToBeModel } from "../types";
+import ProcessGraph from "../widgets/ProcessGraph";
+import type { StageAvailability } from "../components";
 import { ErrorBox, Layout, POLICY, TECH, fmt } from "../components";
 import { NO_AUTOMATION, allowedTech, resolveStep, validateScenario } from "../scenario";
 import type { ResolvedStep } from "../scenario";
-import type { ProcessModel, StepOverride, ToBeModel } from "../types";
-import ProcessGraph from "../widgets/ProcessGraph";
 
 const num = (v: string): number | undefined => (v.trim() === "" ? undefined : Number(v));
 
@@ -18,11 +20,12 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
   );
 }
 
-export default function ToBe({ process, toBe, onChange, onReset }: {
+export default function ToBe({ process, toBe, onChange, onReset, available }: {
   process: ProcessModel;
   toBe: ToBeModel;
   onChange: (t: ToBeModel) => void;
   onReset: () => void;
+  available?: StageAvailability;
 }) {
   const nav = useNavigate();
   const [attempted, setAttempted] = useState(false);
@@ -54,7 +57,7 @@ export default function ToBe({ process, toBe, onChange, onReset }: {
   }
 
   return (
-    <Layout current="/to-be" title={toBe.name}>
+    <Layout current="/to-be" title={toBe.name} available={available}>
       {toBe.note && <p className="muted lead">{toBe.note}</p>}
 
       <div className="card">
