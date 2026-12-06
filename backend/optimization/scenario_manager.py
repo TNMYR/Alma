@@ -1,5 +1,3 @@
-"""Apply a To-Be scenario to a fresh copy of the original process."""
-
 from collections.abc import Mapping
 from copy import deepcopy
 
@@ -12,7 +10,7 @@ from .scenario_validator import resolve_step_times, validate_scenario
 
 
 def apply_scenario(as_is: Process | Mapping, scenario: BaseModel | Mapping) -> dict:
-    """Return the To-Be process payload. Keep the As-Is graph and base context."""
+    # Процесс To-Be на копии исходного: граф и базовые условия не меняются.
     process = process_payload(as_is)
     scenario = scenario_payload(scenario)
     validate_scenario(process, scenario)

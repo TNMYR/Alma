@@ -1,5 +1,3 @@
-"""KPI As-Is по формулам CALCULATION_RULES.md и публичные метрики Alma."""
-
 from __future__ import annotations
 
 import pytest

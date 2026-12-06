@@ -1,5 +1,3 @@
-"""Экспертные свойства анализа: вердикт, политики, обоснованность решений."""
-
 from __future__ import annotations
 
 import pytest

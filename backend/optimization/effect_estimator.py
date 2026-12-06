@@ -1,5 +1,3 @@
-"""Summarize total and per-step effects of a To-Be scenario."""
-
 from collections.abc import Mapping
 
 from pydantic import BaseModel
@@ -13,7 +11,7 @@ from .scenario_validator import resolve_step_times
 
 
 def estimate_effect(as_is: Process | Mapping, scenario: BaseModel | Mapping) -> dict:
-    """Return comparison metrics and explain the assumptions for each step."""
+    # Сравнение и допущения по каждому этапу.
     as_is = process_payload(as_is)
     scenario = scenario_payload(scenario)
     comparison = compare_scenarios(as_is, scenario)

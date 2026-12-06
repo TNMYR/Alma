@@ -1,5 +1,3 @@
-"""Pick improvements from explicit, independently applicable step candidates."""
-
 from collections.abc import Iterable, Mapping
 from copy import deepcopy
 
@@ -16,11 +14,10 @@ def optimize_scenario(
     scenario_id: str,
     name: str = "Сценарий оптимизации",
 ) -> dict:
-    """Minimize active minutes, then cycle minutes, over non-worsening options.
-
-    Candidates use the step_overrides schema and carry their own assumptions.
-    Each step can retain its original times. Exact ties keep the first candidate.
-    """
+    # Берём варианты, которые не ухудшают активное время и цикл.
+    #
+    # Кандидаты используют схему step_overrides и несут свои допущения.
+    # Этап может остаться с исходным временем. При равенстве остаётся первый.
     as_is = process_payload(as_is)
     scenario = {
         "scenario_id": scenario_id,

@@ -1,10 +1,3 @@
-"""Тесты логики экспертной системы (без HTTP): признаки, проблемы, приоритеты,
-выбор технологии, рекомендации и инварианты на случайных процессах.
-
-Запуск из корня репозитория:  pytest tests -v
-Тесты с пометкой xfail фиксируют найденные расхождения в логике: когда
-исправите код, уберите пометку.
-"""
 from __future__ import annotations
 
 import copy
@@ -32,8 +25,6 @@ ACTIONS = ["data_entry", "document_analysis", "rule_check", "data_lookup",
 POLICIES = ["allow", "human_review", "manual_only"]
 LABOR_SIGNALS = {"active_bottleneck", "share_bottleneck", "simplification_potential"}
 
-
-# ---------- данные и конструкторы ----------
 
 def load(name: str) -> dict:
     import os
@@ -70,8 +61,6 @@ def random_process(rng: random.Random) -> dict:
                   error=rng.choice([None, 0.0, 0.03, 0.1, 0.2])) for i in range(n)]
     return proc(*steps, volume=rng.choice([1, 40, 300, 5000]), cost=rng.choice([0, 500, 1400, 3000]))
 
-
-# ---------- признаки и KPI ----------
 
 def test_kpis_match_reference_values():
     ref = {"P001.json": (68, 245, 313, 1133.3333, 1_360_000),
@@ -121,8 +110,6 @@ def test_zero_processes_do_not_crash():
     analyze(proc(step(1, 0, 0), step(2, 0, 0)))
 
 
-# ---------- детектор проблем ----------
-
 def test_p001_problem_scores_and_order():
     rep = detect(extract(load("P001.json")))
     scores = {p.step_id: p.score for p in rep.problems}
@@ -156,8 +143,6 @@ def test_waiting_dominated_step_is_not_labor_intensive():
     assert SignalKind.ACTIVE not in p.signals
 
 
-# ---------- приоритеты ----------
-
 def test_p001_priorities():
     rep = prioritize(extract(load("P001.json")))
     prios = [p.priority for p in rep.problems]
@@ -172,8 +157,6 @@ def test_discouraged_depends_on_payback():
     assert cheap.problems[0].discouraged is True
     assert rich.problems[0].discouraged is False
 
-
-# ---------- выбор технологии ----------
 
 def _s(policy, action, potential=0.0):
     return SimpleNamespace(automation_policy=policy, action_type=action,
@@ -219,8 +202,6 @@ def test_flatten_respects_policy():
 def test_human_review_rule_check_does_not_need_llm():
     assert select_technology(_s("human_review", "rule_check"), True).technology == "rules_api"
 
-
-# ---------- рекомендации на примерах ----------
 
 def test_p001_recommendations():
     d = analyze(load("P001.json"))
@@ -268,7 +249,7 @@ def test_analyze_is_pure_and_deterministic():
 
 
 def test_waiting_only_step_gets_no_time_savings():
-    """Одно ожидание технологией не лечится: минуты работы не сокращаются."""
+    # Одно ожидание технологией не лечится: минуты работы не сокращаются.
     d = analyze(proc(step(1, 4, 100), step(2, 40, 1), step(3, 1, 1), volume=5000, cost=2000))
     r = next(r for r in d["recommendations"]["recommendations"] if r["step_id"] == "s1")
     assert r["active_saved_min"] == 0 and r["monthly_saving_rub"] == 0
@@ -296,8 +277,6 @@ def test_waiting_note_has_no_bankers_rounding():
         if after is not None:
             assert f"до {after:g} мин/заявку" in r["arguments"], r["step_id"]
 
-
-# ---------- инварианты на случайных процессах ----------
 
 def test_invariants_on_random_processes():
     rng = random.Random(2026)
@@ -344,8 +323,6 @@ def test_service_step_gets_no_labor_savings():
     assert r["active_saved_min"] == 0
 
 
-# ---------- пороги ----------
-
 def test_threshold_consistency():
     assert T.SCORE_HIGH > T.SCORE_MEDIUM > 0
     assert 0 < T.HUMAN_REVIEW_REDUCTION <= T.HUMAN_REVIEW_MAX_REDUCTION < 1
@@ -354,7 +331,7 @@ def test_threshold_consistency():
 
 
 def test_all_constants_are_disclosed():
-    """Методика раскрывает все пороги и веса (требование кейса)."""
+    # Методика раскрывает все пороги и веса (требование кейса).
     disclosed = set(T.all_thresholds())
     names = {k.lower() for k, v in vars(T).items() if k.isupper() and isinstance(v, (int, float))}
     assert names - disclosed == set(), f"не раскрыты: {sorted(names - disclosed)}"

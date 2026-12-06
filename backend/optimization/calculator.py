@@ -1,5 +1,3 @@
-"""KPI for a validated linear process, with no intermediate rounding."""
-
 from collections.abc import Mapping
 from math import fsum
 
@@ -9,7 +7,7 @@ from ._payloads import process_payload
 
 
 def calculate_metrics(process: Process | Mapping) -> dict[str, float]:
-    """Calculate per-case minutes and monthly labor from a process or payload."""
+    # Минуты на заявку и месячные трудозатраты по процессу или payload.
     payload = process_payload(process)
     steps = payload["steps"]
     active_minutes = fsum(step["processing_min"] for step in steps)

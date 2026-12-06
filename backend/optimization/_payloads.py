@@ -1,5 +1,3 @@
-"""Normalize shared Pydantic input models at the optimization boundary."""
-
 from collections.abc import Mapping
 
 from pydantic import BaseModel

@@ -1,4 +1,3 @@
-"""Общие фикстуры: поиск данных кейса и HTTP-клиент к FastAPI-приложению."""
 from __future__ import annotations
 
 import copy
@@ -17,7 +16,7 @@ SKIP_DIRS = {"node_modules", ".venv", "venv", ".git", "__pycache__", "dist"}
 
 
 def _find(*names: str) -> Path:
-    """Ищет файл данных: PUBLIC_DATA_DIR, затем весь репозиторий."""
+    # Ищет файл данных: PUBLIC_DATA_DIR, затем весь репозиторий.
     env = os.environ.get("PUBLIC_DATA_DIR")
     roots = ([Path(env)] if env else []) + [ROOT]
     for base in roots:

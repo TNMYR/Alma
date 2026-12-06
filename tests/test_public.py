@@ -1,8 +1,3 @@
-"""Публичные приёмочные тесты (TESTS_PUBLIC.md) через HTTP API.
-
-Запуск из корня репозитория:  pytest tests -v
-Нужны: pip install pytest httpx   (jsonschema — по желанию, для проверки схем)
-"""
 from __future__ import annotations
 
 import copy
@@ -15,8 +10,6 @@ API = "/api/process"
 METRIC_KEYS = ["active_minutes", "waiting_minutes", "cycle_minutes",
                "monthly_labor_hours", "monthly_labor_cost_rub"]
 
-
-# ---------- вспомогательное ----------
 
 def post(client, path, body):
     return client.post(f"{API}{path}", json=body)
@@ -42,7 +35,7 @@ def override(scenario, step_id) -> dict:
 
 
 def only(scenario, *overrides):
-    """Сценарий с заданными overrides вместо исходных."""
+    # Сценарий с заданными overrides вместо исходных.
     s = copy.deepcopy(scenario)
     s["step_overrides"] = list(overrides)
     return s
@@ -52,8 +45,6 @@ def assert_rejected(client, process, scenario):
     r = compare(client, process, scenario)
     assert r.status_code == 422, f"ожидали 422, получили {r.status_code}: {r.text}"
 
-
-# ---------- P01, P06, P07: импорт и валидация ----------
 
 def test_P01_load_p001(client, p001):
     r = post(client, "/validate", p001)
@@ -98,8 +89,6 @@ def test_invalid_enum_rejected(client, p001):
     assert post(client, "/validate", p001).json()["ok"] is False
 
 
-# ---------- P02, P08: KPI As-Is ----------
-
 def test_P02_asis_p001(client, p001, expected):
     kpi = post(client, "/analyze", p001).json()["kpis_as_is"]
     assert_metrics(kpi, expected["P001_as_is"])
@@ -126,8 +115,6 @@ def test_analyze_is_deterministic(client, p001):
     assert post(client, "/analyze", p001).json() == post(client, "/analyze", p001).json()
 
 
-# ---------- P03: применение сценария ----------
-
 def test_P03_apply_public_scenario(client, p001, scenario, expected):
     data = ok_compare(client, p001, scenario)
     assert_metrics(data["as_is"], expected["P001_as_is"])
@@ -138,8 +125,6 @@ def test_P03_apply_public_scenario(client, p001, scenario, expected):
     ids = {s["step_id"] for s in p001["steps"]}
     assert {s["step_id"] for s in data["steps"]} <= ids
 
-
-# ---------- P04, P05: сценарный контекст ----------
 
 def test_P04_volume_doubles_both_states(client, p001, scenario):
     base = ok_compare(client, p001, scenario)
@@ -166,8 +151,6 @@ def test_P05_rate_scales_cost_only(client, p001, scenario):
         assert hi[state]["cycle_minutes"] == pytest.approx(base[state]["cycle_minutes"])
 
 
-# ---------- P09: нельзя выдумывать проблемы ----------
-
 def test_P09_optimized_process_has_no_improvements(client, p003):
     data = post(client, "/analyze", p003).json()
     assert data["verdict"]["kind"] == "no_significant_problems"
@@ -183,8 +166,6 @@ def test_P09_generated_to_be_saves_nothing(client, p003):
     data = ok_compare(client, p003, to_be.json())
     assert data["delta"]["active_saved_per_case_min"] == pytest.approx(0, abs=TOL)
 
-
-# ---------- P10: manual_only ----------
 
 def test_P10_recommendations_respect_manual_only(client, p001):
     manual = {s["step_id"] for s in p001["steps"] if s["automation_policy"] == "manual_only"}
@@ -213,8 +194,6 @@ def test_P10_manual_only_waiting_change_needs_assumption_only(client, p001, scen
     # в публичном сценарии s5: ожидание 120 -> 110 с waiting_assumption — допустимо
     assert ok_compare(client, p001, scenario)["to_be"]["waiting_minutes"] == pytest.approx(206)
 
-
-# ---------- P11, P12: прямое значение или множитель ----------
 
 def test_P11_value_and_factor_together_rejected(client, p001, scenario):
     for field in ("processing", "waiting"):
@@ -248,8 +227,6 @@ def test_negative_factor_rejected(client, p001, scenario):
     assert_rejected(client, p001, s)
 
 
-# ---------- P13: логика сценария ----------
-
 def test_P13_unknown_step_id(client, p001, scenario):
     s = copy.deepcopy(scenario)
     s["step_overrides"].append({"step_id": "zzz", "technology": "none", "rationale": "тест"})
@@ -266,8 +243,6 @@ def test_P13_foreign_process_id(client, p001, scenario):
     scenario["process_id"] = "P999"
     assert_rejected(client, p001, scenario)
 
-
-# ---------- P14, P15: контроль человека и допущения ----------
 
 def test_P14_human_review_needs_human_control(client, p001, scenario):
     s = copy.deepcopy(scenario)
@@ -304,8 +279,6 @@ def test_generated_to_be_is_self_consistent(client, p001):
     assert data["delta"]["active_saved_per_case_min"] >= 0
 
 
-# ---------- P16: неизменность As-Is ----------
-
 def test_P16_asis_is_not_mutated(p001, scenario):
     from backend.optimization.effect_estimator import estimate_effect
 
@@ -326,8 +299,6 @@ def test_empty_scenario_means_no_change(client, p001, scenario):
     assert data["to_be"] == data["as_is"]
     assert data["delta"]["gross_labor_saving_rub_per_month"] == pytest.approx(0, abs=TOL)
 
-
-# ---------- схемы (если установлен jsonschema) ----------
 
 def test_example_files_match_schemas(schema_path, p001, p002, p003, scenario):
     jsonschema = pytest.importorskip("jsonschema")

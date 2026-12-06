@@ -229,7 +229,7 @@ summary { color: #632631; cursor: pointer; font-weight: 600; }
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-/* ---------- граф процесса ---------- */
+/* граф процесса */
 .flow-wrap { width: 100%; margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fffdfd; overflow: hidden; }
 .fnode {
     width: 300px;
@@ -249,7 +249,7 @@ summary { color: #632631; cursor: pointer; font-weight: 600; }
 s.was { color: var(--muted); }
 .react-flow__handle { opacity: 0; }
 
-/* ---------- формы и проверка ---------- */
+/* формы и проверка */
 .field-error { color: var(--bad); font-size: 13px; font-weight: 500; }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--bad); }
 input:disabled { background: #faf3f4; cursor: not-allowed; }
@@ -258,7 +258,7 @@ input:disabled { background: #faf3f4; cursor: not-allowed; }
 .subgrid .row label { flex: 1; min-width: 0; }
 .tag.policy { border-color: #f0d2b2; background: #fff3e5; color: var(--warn); }
 
-/* ---------- рекомендации ---------- */
+/* рекомендации */
 .cards.single { grid-template-columns: 1fr; }
 .rec-block { margin: 10px 0; }
 .rec-block h4 { margin: 0 0 4px; color: #57232d; font-size: 14px; font-weight: 600; }
@@ -269,7 +269,7 @@ input:disabled { background: #faf3f4; cursor: not-allowed; }
     .subgrid { grid-template-columns: 1fr; }
 }
 
-/* ---------- вкладки этапов ---------- */
+/* вкладки этапов */
 .stage.open { color: var(--accent); }
 .stage.open:hover { border-color: #efb9c1; background: var(--accent-soft); }
 .stage.locked { color: #b8a3a8; background: transparent; opacity: .55; cursor: not-allowed; }

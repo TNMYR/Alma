@@ -1,5 +1,3 @@
-"""Validate To-Be scenarios against the published schema and process policies."""
-
 import json
 from collections.abc import Mapping
 from functools import lru_cache
@@ -25,7 +23,7 @@ def _schema_validator() -> Draft202012Validator:
 
 
 def resolve_step_times(step: Mapping, override: Mapping) -> tuple[float, float]:
-    """Resolve both time fields from their original As-Is values."""
+    # Оба времени считаются от исходных значений As-Is.
     return (
         _resolve_minutes(step, override, "processing"),
         _resolve_minutes(step, override, "waiting"),
@@ -43,7 +41,7 @@ def _resolve_minutes(step: Mapping, override: Mapping, field: str) -> float:
 
 
 def validate_scenario(as_is: Process | Mapping, scenario: BaseModel | Mapping) -> None:
-    """Raise ValueError for an invalid scenario or an invalid As-Is graph."""
+    # ValueError, если сценарий или граф As-Is не проходят проверку.
     as_is = process_payload(as_is)
     scenario = scenario_payload(scenario)
     error = next(_schema_validator().iter_errors(dict(scenario)), None)

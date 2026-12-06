@@ -1,5 +1,3 @@
-"""Build and validate To-Be scenarios from automatically generated recommendations."""
-
 from collections.abc import Iterable, Mapping
 
 from backend.expert_system.thresholds import HUMAN_REVIEW_MAX_REDUCTION
@@ -19,7 +17,7 @@ _ACTIVE_WORK_REMOVED = {
 
 
 def build_recommended_scenario(process: Mapping, recommendations: Iterable[Mapping]) -> dict:
-    """Apply explicit time assumptions and validate the generated scenario."""
+    # Собрать сценарий из рекомендаций и проверить его по схеме.
     originals = {step["step_id"]: step for step in process["steps"]}
     overrides = []
     for recommendation in recommendations:
@@ -54,7 +52,7 @@ def build_recommended_scenario(process: Mapping, recommendations: Iterable[Mappi
                 and technology not in MANUAL_TECHNOLOGIES
             ):
                 minimum = active_before * (1 - HUMAN_REVIEW_MAX_REDUCTION)
-                # The expert system rounds recommended minutes to four decimal places.
+                # экспертные минуты округлены до четырёх знаков
                 if active_after < min(minimum, round(minimum, 4)):
                     raise ValueError(f"{step_id}: automatic human_review reduction exceeds "
                                      f"{HUMAN_REVIEW_MAX_REDUCTION:.0%}")

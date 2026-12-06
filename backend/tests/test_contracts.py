@@ -1,5 +1,3 @@
-"""Контракты process.schema.json / to_be.schema.json (Pydantic)."""
-
 from __future__ import annotations
 
 import pytest

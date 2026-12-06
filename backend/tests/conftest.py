@@ -1,5 +1,3 @@
-"""Общие фикстуры: пути к данным Alma и загрузка процессов."""
-
 from __future__ import annotations
 
 import json
