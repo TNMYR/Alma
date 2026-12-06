@@ -11,9 +11,9 @@ from .problem_detector import (
     detect,
 )
 from .thresholds import (
-    FAST_STEP_MIN,
+    ALLOW_RESIDUAL_SHARE,
+    HUMAN_REVIEW_REDUCTION,
     MIN_MONTHLY_SAVING_RUB,
-    MINOR_SHARE_THRESHOLD,
     SCORE_HIGH,
     SCORE_MEDIUM,
 )
@@ -57,18 +57,28 @@ class PriorityReport:
             "count": len(self.problems),
         }
 
-def _share_boost(step: StepMetrics, max_share: float) -> float:
-    if max_share <= 0:
-        return 1.0
-    return 0.5 + 0.5 * (step.share_active / max_share)
+def _share_boost(step: StepMetrics, max_active: float, max_waiting: float) -> float:
+    active = step.share_active / max_active if max_active > 0 else 0.0
+    waiting = step.share_waiting / max_waiting if max_waiting > 0 else 0.0
+    return 0.5 + 0.5 * max(active, waiting)
 
-def _is_cheap(step: StepMetrics) -> bool:
-    return step.is_fast or step.share_cycle <= MINOR_SHARE_THRESHOLD
+def expected_saving_rub(step: StepMetrics) -> float:
+    """Ожидаемая экономия от автоматизации — та же база, что и в эффекте."""
+    if step.automation_policy == "manual_only":
+        return 0.0
+    reduction = (
+        HUMAN_REVIEW_REDUCTION
+        if step.automation_policy == "human_review"
+        else 1.0 - ALLOW_RESIDUAL_SHARE
+    )
+    saved_min = step.processing_min * reduction
+    return saved_min / 60.0 * step.hourly_cost_rub * step.monthly_volume
 
 def prioritize(process: ProcessFeatures) -> PriorityReport:
     problem_report = detect(process)
     by_step = {s.step_id: s for s in process.steps}
-    max_share = max((s.share_cycle for s in process.steps), default=0.0)
+    max_active = max((s.share_active for s in process.steps), default=0.0)
+    max_waiting = max((s.share_waiting for s in process.steps), default=0.0)
 
     problems: list[PrioritizedProblem] = []
     for problem in problem_report.problems:
@@ -76,35 +86,46 @@ def prioritize(process: ProcessFeatures) -> PriorityReport:
         if step is None:
             continue
 
-        priority = problem.score * _share_boost(step, max_share)
+        priority = problem.score * _share_boost(step, max_active, max_waiting)
 
         has_waiting = SignalKind.WAITING in problem.signals
         has_active = any(
             s in (SignalKind.ACTIVE, SignalKind.SHARE, SignalKind.SIMPLE_POTENTIAL)
             for s in problem.signals
         )
+        has_quality = SignalKind.QUALITY in problem.signals
 
-        discouraged = False
+        expected_saving = expected_saving_rub(step)
+        discouraged = (
+            (has_active or has_waiting)
+            and step.automation_policy != "manual_only"
+            and expected_saving < MIN_MONTHLY_SAVING_RUB
+        )
         reason = ""
-        if has_active and _is_cheap(step) and step.automation_policy != "manual_only":
-            discouraged = True
-            reason = (
-                f"экономический потенциал этапа ≈ {step.potential_rub:.0f} ₽/мес "
-                f"ниже порога {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — автоматизация не окупится"
-            )
-        elif has_active and step.automation_policy == "manual_only":
+        if step.automation_policy == "manual_only":
             reason = (
                 "политика manual_only: активная работа неизменна, автоматизация "
                 "исполнения не предлагается; эффект возможен только организационно"
             )
-        elif has_waiting and not has_active and _is_cheap(step):
-            discouraged = True
+        elif discouraged:
             reason = (
-                f"экономический потенциал этапа ≈ {step.potential_rub:.0f} ₽/мес "
-                f"ниже порога {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — автоматизация "
-                "не окупится; проблема сокращается только ожиданием"
+                f"расчётная экономия от автоматизации ≈ {expected_saving:.0f} ₽/мес "
+                f"ниже порога {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — автоматизация не окупится"
             )
-        elif not has_active and SignalKind.QUALITY in problem.signals:
+            if has_waiting and not has_active:
+                reason += "; проблема сокращается только ожиданием"
+        elif has_waiting and not has_active:
+            if has_quality:
+                reason = (
+                    "проблема в ожидании и ошибках: автоматизация исполнения не "
+                    "сокращает время; снижение — организационно и контролем качества"
+                )
+            else:
+                reason = (
+                    "проблема сокращается только ожиданием: автоматизация активного "
+                    "времени не заявляется, возможна организационная гипотеза"
+                )
+        elif has_quality and not has_active:
             reason = "проблема связана только с качеством (ошибки), снижается контролем"
 
         problems.append(

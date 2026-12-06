@@ -115,7 +115,7 @@ def _describe(step: StepMetrics, signals: list[SignalKind]) -> str:
         if step.processing_min >= ACTIVE_BOTTLENECK_MIN:
             reason = f"≥ {ACTIVE_BOTTLENECK_MIN:g} мин"
         else:
-            reason = f"доля в цикле {step.share_cycle * 100:.1f}%"
+            reason = f"доля активной работы {step.share_active * 100:.1f}%"
         parts.append(
             f"высокая трудоёмкость {step.processing_min:g} мин/заявку ({reason})"
         )
@@ -151,7 +151,12 @@ def _evidence(step: StepMetrics) -> list[EvidenceItem]:
         (
             "potential",
             f"потенциал этапа ≈ {step.potential_rub:.0f} ₽/мес "
-            "(при сокращении активного времени на 30%)",
+            "(при сокращении активного времени на 30%)"
+            + (
+                "; недоступен к автоматизации по политике manual_only"
+                if step.automation_policy == "manual_only"
+                else ""
+            ),
         ),
     ]
     return [EvidenceItem(code=code, text=text) for code, text in parts]

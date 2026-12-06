@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from .feature_extractor import ProcessFeatures, StepMetrics
-from .priority_analyzer import PrioritizedProblem
+from .priority_analyzer import PrioritizedProblem, expected_saving_rub
 from .problem_detector import SignalKind
 from .technology_selector import (
     _HUMAN_REVIEW_SUPPORT,
@@ -146,6 +146,11 @@ _SIGNAL_LABELS: dict[str, str] = {
     SignalKind.QUALITY.value: "качество/ошибки",
 }
 
+# Экономию активного времени можно заявлять только при сигнале трудоёмкости.
+_ACTIVE_SIGNALS = frozenset(
+    {SignalKind.ACTIVE, SignalKind.SHARE, SignalKind.SIMPLE_POTENTIAL}
+)
+
 def _monthly_saving(step: StepMetrics, saved_min: float) -> float:
     return saved_min / 60.0 * step.hourly_cost_rub * step.monthly_volume
 
@@ -213,7 +218,7 @@ def _risks_for_step(
         )
     if discouraged:
         parts.append(
-            f"Экономический потенциал этапа ниже порога "
+            f"Расчётная экономия от автоматизации ниже порога "
             f"{MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — эффект может не покрыть "
             "стоимость внедрения и сопровождения."
         )
@@ -233,21 +238,35 @@ def _risks(p: PrioritizedProblem, tech: StepTechnology) -> str:
         )
     if p.discouraged and tech.technology != NONE:
         text += (
-            f" Экономический потенциал этапа ({step.potential_rub:.0f} ₽/мес) "
+            f" Расчётная экономия от автоматизации ({expected_saving_rub(step):.0f} ₽/мес) "
             f"ниже порога {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес — даже выбранный "
             "вариант может не окупиться без исключения ручных операций и "
             "упрощения."
         )
     return text
 
+_ORGANIZATIONAL_HINT: dict[str, str] = {
+    "approval": "лимита одновременных согласований",
+    "expert_judgment": "лимита одновременных экспертных сессий",
+    "data_entry": "сокращения ручных передач между исполнителями",
+    "data_lookup": "доступа к данным без повторных запросов",
+    "rule_check": "единой очереди проверок",
+    "document_analysis": "приоритизации входящих документов",
+    "reporting": "регламента подготовки отчётов",
+    "notification": "настройки очереди отправки уведомлений",
+    "other": "сокращения простоев в очереди",
+}
+
 def _organizational_note(p: PrioritizedProblem) -> str:
     step = p.step
+    hint = _ORGANIZATIONAL_HINT.get(
+        step.action_type, "сокращения простоев в очереди"
+    )
     return (
         "Организационное допущение (не автоматизация): сократить ожидание "
-        f"этапа с {step.waiting_min:g} до {step.waiting_min * 0.5:.0f} "
+        f"этапа с {step.waiting_min:g} до {step.waiting_min * 0.5:g} "
         f"мин/заявку за счёт потока задач у исполнителя роли «{step.role}» и "
-        "лимита одновременных согласований. В KPI активного времени это не "
-        "входит."
+        f"{hint}. В KPI активного времени это не входит."
     )
 
 def _implemented_tech_by_action(action_type: str, policy: str) -> str:
@@ -397,7 +416,12 @@ def build_recommendations(
 
     for item in prioritized:
         if not any(
-            s in (SignalKind.WAITING, SignalKind.ACTIVE, SignalKind.SHARE)
+            s in (
+                SignalKind.WAITING,
+                SignalKind.ACTIVE,
+                SignalKind.SHARE,
+                SignalKind.SIMPLE_POTENTIAL,
+            )
             for s in item.problem.signals
         ):
             result.append(_quality_recommendation(item))
@@ -405,15 +429,30 @@ def build_recommendations(
 
         step = item.step
         tech = select_technology(step, problem_exists=True)
-        active_after = _active_after(step, tech)
-        active_saved = round(step.processing_min - active_after, 4)
-        saving_rub = _monthly_saving(step, active_saved)
-        saving_hours = active_saved * step.monthly_volume / 60.0
+        claims_active_saving = (
+            any(s in _ACTIVE_SIGNALS for s in item.problem.signals)
+            and not item.discouraged
+        )
+        if claims_active_saving:
+            active_after = _active_after(step, tech)
+            active_saved = round(step.processing_min - active_after, 4)
+            saving_rub = _monthly_saving(step, active_saved)
+            saving_hours = active_saved * step.monthly_volume / 60.0
+        else:
+            active_after = step.processing_min
+            active_saved = 0.0
+            saving_rub = 0.0
+            saving_hours = 0.0
         waiting_after = None
         if step.is_waiting_bottleneck:
             waiting_after = round(step.waiting_min * 0.5, 4)
 
         arguments = _arguments(item, tech)
+        if not claims_active_saving:
+            arguments += (
+                " Сокращение активного времени по этапу не заявляется: нет "
+                "сигнала трудоёмкости или этап исключён из экономии."
+            )
         risks = _risks(item, tech)
         if waiting_after is not None:
             arguments += " " + _organizational_note(item)
