@@ -45,18 +45,22 @@ export interface Problem {
 
 export interface Recommendation {
   step_id: string;
+  step_name?: string;
   technology: string;
-  problem?: string | null;
-  signals?: string[];             // признаки проблемы
-  arguments?: string[];           // аргументы выбора технологии
-  risks?: string[];               // риски
-  assumptions?: string[];         // допущения
-  risks_and_limits?: string | string[] | null; // ограничения
-  human_control?: string | null;  // роль или механизм контроля человеком
+  problem?: string | null;           // описание проблемы этапа
+  evidence?: string | null;          // основания, по которым проблема найдена
+  arguments?: string | null;         // почему выбрана именно эта технология
+  risks_and_limits?: string | null;  // риски и ограничения
+  human_control?: string | null;     // роль или механизм контроля человеком
   active_before_min: number;
   active_after_min: number;
+  active_saved_min?: number;
+  monthly_saving_rub?: number;
+  monthly_saving_hours?: number;
   waiting_after_assumption_min?: number | null;
-  effect_status?: string;
+  priority?: number;
+  discouraged?: boolean;
+  effect_status?: string | null;
 }
 
 export interface Effect {

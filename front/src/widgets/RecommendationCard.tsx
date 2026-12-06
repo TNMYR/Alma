@@ -1,4 +1,4 @@
-import { POLICY, TECH, fmt } from "../components";
+import { POLICY, TECH, fmt, rub } from "../components";
 import type { Recommendation, StepModel } from "../types";
 
 const list = (v: unknown): string[] =>
@@ -25,11 +25,9 @@ export default function RecommendationCard({ rec, step }: { rec: Recommendation;
   const unchanged = rec.technology === "none" || rec.technology === "manual";
   const evidence = (
     <>
-      <Block title="Признаки проблемы" items={list(rec.signals)} />
+      <Block title="Основания" items={list(rec.evidence)} />
       <Block title="Аргументы выбора технологии" items={list(rec.arguments)} />
-      <Block title="Риски" items={list(rec.risks)} />
-      <Block title="Ограничения" items={list(rec.risks_and_limits)} />
-      <Block title="Допущения" items={list(rec.assumptions)} />
+      <Block title="Риски и ограничения" items={list(rec.risks_and_limits)} />
     </>
   );
   return (
@@ -43,6 +41,7 @@ export default function RecommendationCard({ rec, step }: { rec: Recommendation;
       <p className="muted">
         Активное время: {fmt(rec.active_before_min)} → {fmt(rec.active_after_min)} мин
         {rec.waiting_after_assumption_min != null && ` · ожидание после допущения: ${fmt(rec.waiting_after_assumption_min)} мин`}
+        {rec.monthly_saving_rub != null && ` · экономия ${rub(rec.monthly_saving_rub)}/мес`}
       </p>
       <p><b>Контроль человеком:</b> {humanControl(rec, step)}</p>
       {unchanged

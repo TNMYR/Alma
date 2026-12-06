@@ -37,11 +37,13 @@ def build_recommended_scenario(process: Mapping, recommendations: Iterable[Mappi
             continue
 
         technology = recommendation["technology"]
-        override = {
-            "step_id": step_id,
-            "technology": technology,
-            "rationale": recommendation["problem"] or "Изменение времени этапа по результатам анализа.",
-        }
+        rationale = (recommendation.get("arguments") or "").strip()
+        if not rationale:
+            rationale = "Изменение времени этапа по результатам анализа."
+        problem = (recommendation.get("problem") or "").strip()
+        if problem:
+            rationale = f"{rationale} Основание: {problem}"
+        override = {"step_id": step_id, "technology": technology, "rationale": rationale}
         control = recommendation.get("human_control")
         if control:
             override["human_control"] = control

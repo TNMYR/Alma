@@ -66,12 +66,20 @@ export default function ToBePending({
   return (
     <Layout current="/to-be" title="Сценарий To-Be" available={available}>
       <p className="muted lead">Сценарий ещё не сформирован — строим его по рекомендациям, как по кнопке «Сформировать сценарий To-Be».</p>
-      {!error && <Loading text="Формируем сценарий To-Be" />}
-      {noChanges && <div className="card success">Изменений не предлагается — сценарий To-Be не нужен.</div>}
+      {noChanges
+        ? !error && (
+            <div className="card success">
+              Рекомендации не меняют время этапов: сценарий To-Be совпадёт с As-Is.
+              Можно продолжить — пустой сценарий и сравнение покажут, что показатели те же.
+            </div>
+          )
+        : !error && <Loading text="Формируем сценарий To-Be" />}
       {error && <ErrorBox text={error} />}
-      {error && (
+      {(error || noChanges) && (
         <div className="row">
-          <button disabled={busy} onClick={build}>{busy ? "Формируем…" : "Попробовать снова"}</button>
+          <button disabled={busy} onClick={build}>
+            {busy ? "Формируем…" : noChanges ? "Сформировать сценарий" : "Попробовать снова"}
+          </button>
           <button className="ghost" onClick={() => nav("/recommendations")}>К рекомендациям</button>
         </div>
       )}
