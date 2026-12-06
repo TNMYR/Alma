@@ -22,6 +22,11 @@ NO_CHANGE_NOTE = (
     "порогов окупаемости."
 )
 
+MANUAL_ONLY_NOTE = (
+    "Сознательно не предлагаем изменять процесс: политика manual_only "
+    "запрещает автоматизацию исполнения."
+)
+
 RECOMMENDATION_LIMITATIONS = (
     "Экономия активного времени рассчитана по коэффициентам "
     "ALLOW_RESIDUAL_SHARE / HUMAN_REVIEW_REDUCTION (см. thresholds) и является "
@@ -69,8 +74,12 @@ def _effect_dict(
         "is_gross": True,
         "note": (
             "Эффект валовый: стоимость внедрения, лицензий, обучения "
-            "и сопровождения не вычиталась; ожидание сокращено только "
-            "организационной гипотезой."
+            "и сопровождения не вычиталась; "
+            + (
+                "ожидание сокращено только организационной гипотезой."
+                if recs.org_waiting_saved_min > 0
+                else "ожидание не менялось — автоматизация его не сокращает."
+            )
         ),
     }
 
@@ -98,12 +107,17 @@ def _verdict(
         else ""
     )
     if not recs.has_actual_changes and not significant_risks:
+        manual_only = any(
+            r.technology == "manual" and r.priority > 0
+            for r in recs.recommendations
+        )
+        reason = MANUAL_ONLY_NOTE if manual_only else NO_CHANGE_NOTE
         return {
             "kind": VERDICT_NO_PROBLEMS,
-            "title": "Существенных проблем нет — оптимизировать не требуется",
+            "title": "Проблемы есть, но менять процесс нецелесообразно",
             "summary": (
                 f"Формальные сигналы есть ({problem_summary}), но предлагать "
-                f"изменение нецелесообразно: {NO_CHANGE_NOTE}{org_waiting_note}"
+                f"изменение нецелесообразно: {reason}{org_waiting_note}"
             ),
         }
     if significant_risks and not recs.has_actual_changes:
@@ -152,6 +166,8 @@ def analyze(process: dict[str, Any]) -> dict[str, Any]:
             "name": features.name,
             "monthly_volume": features.monthly_volume,
             "hourly_cost_rub": features.hourly_cost_rub,
+            "is_balanced": features.is_balanced,
+            "balanced_reason": features.balanced_reason,
         },
         "verdict": verdict,
         "kpis_as_is": {
