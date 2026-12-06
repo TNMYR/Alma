@@ -16,10 +16,10 @@ def test_p003_may_reject_optimisation(expected):
     assert result["effect"]["monthly_labor_saving_rub"] == 0.0
     assert result["recommendations"]["summary"]["active_saved_min"] == 0.0
     # «Не оптимизировать любой ценой»: этапы перечислены, но каждая
-    # рекомендация — none, а не автоматизация ради автоматизации.
+    # рекомендация — none/manual, а не автоматизация ради автоматизации.
     recs = result["recommendations"]["recommendations"]
     assert recs
-    assert {r["technology"] for r in recs} == {"none"}
+    assert {r["technology"] for r in recs} == {"none", "manual"}
     # Отказ — обоснованный, а не «нечего сказать».
     assert "не" in result["verdict"]["summary"].lower()
 

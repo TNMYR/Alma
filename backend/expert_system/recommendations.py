@@ -277,11 +277,23 @@ def _tech_arguments(step: StepMetrics) -> str:
             f"Политика allow разрешает автоматизацию; не исключено, что этап "
             f"уже выполняется с «{implemented}»;"
         )
-    return (
-        f"{state} сам этап не является узким местом, а дальнейшее вмешательство "
-        "не окупается — выигрыш меньше порогов MIN_MONTHLY_SAVING_RUB и "
-        "MIN_CASE_SAVING_MIN."
-    )
+    case_saved = step.processing_min * (1.0 - ALLOW_RESIDUAL_SHARE)
+    if (
+        step.potential_rub < MIN_MONTHLY_SAVING_RUB
+        or case_saved < MIN_CASE_SAVING_MIN
+    ):
+        tail = (
+            "сам этап не является узким местом, а дальнейшее вмешательство "
+            "не окупается — выигрыш меньше порогов MIN_MONTHLY_SAVING_RUB и "
+            "MIN_CASE_SAVING_MIN."
+        )
+    else:
+        tail = (
+            "сам этап не является узким местом, поэтому в приоритет не попал, "
+            f"хотя потенциал здесь ≈ {step.potential_rub:.0f} ₽/мес — "
+            "вмешательство требует отдельного обоснования."
+        )
+    return f"{state} {tail}"
 
 def _quality_recommendation(p: PrioritizedProblem) -> Recommendation:
     step = p.step
@@ -331,7 +343,8 @@ def _no_change_discouraged(step: StepMetrics) -> bool:
     return step.potential_rub < MIN_MONTHLY_SAVING_RUB
 
 def _no_change_risks(step: StepMetrics, discouraged: bool) -> str:
-    parts = [f"Ограничение: {_no_change_problem(step).split(':')[0].lower()[:-1]}."]
+    headline = _no_change_problem(step).split(":")[0].split(" — ")[0].lower()
+    parts = [f"Ограничение: {headline}."]
     if step.is_service:
         parts.append("Сервис уже выполняет работу — автоматизировать нечего.")
     if step.automation_policy == "manual_only":
@@ -351,6 +364,7 @@ def _no_change_risks(step: StepMetrics, discouraged: bool) -> str:
 def _no_change_recommendation(step: StepMetrics) -> Recommendation:
     er = step.error_rate if step.error_rate is not None else "—"
     discouraged = _no_change_discouraged(step)
+    technology = MANUAL if step.automation_policy == "manual_only" else NONE
     return Recommendation(
         step_id=step.step_id,
         step_name=step.name,
@@ -361,7 +375,7 @@ def _no_change_recommendation(step: StepMetrics) -> Recommendation:
             f"error_rate={er}, потенциал ≈ {step.potential_rub:.0f} ₽/мес "
             f"(порог {MIN_MONTHLY_SAVING_RUB:.0f} ₽/мес)"
         ),
-        technology=NONE,
+        technology=technology,
         arguments=_tech_arguments(step),
         risks_and_limits=_no_change_risks(step, discouraged),
         human_control=None,
