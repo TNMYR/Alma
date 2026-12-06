@@ -42,6 +42,7 @@ def all_thresholds() -> dict[str, float]:
         "weight_share_bottleneck": WEIGHT_SHARE_BOTTLENECK,
         "weight_high_error": WEIGHT_HIGH_ERROR,
         "weight_dominant_waiting": WEIGHT_DOMINANT_WAITING,
+        "weight_simple_potential": WEIGHT_SIMPLE_POTENTIAL,
         "score_high": SCORE_HIGH,
         "score_medium": SCORE_MEDIUM,
         "min_monthly_saving_rub": MIN_MONTHLY_SAVING_RUB,
